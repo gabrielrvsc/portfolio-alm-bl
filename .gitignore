@@ -20,3 +20,6 @@ reports/*_files/
 Thumbs.db
 desktop.ini
 .dropbox*
+
+# Local reference files (do not commit)
+report.html
