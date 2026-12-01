@@ -38,7 +38,7 @@ black_litterman:
   delta: 3.5               # Aversao ao risco de equilibrio de mercado
   tau_1: 0.05              # Escala de incerteza das views na matriz Omega (He-Litterman)
   tau_2: 0.05              # Escala da covariancia do prior: Sigma_0 = tau_2 * Sigma
-  omega_method: "he_litterman" # "he_litterman" ou "idzorek"
+  omega_method: "idzorek"  # "idzorek" (principal, confianças individuais) ou "he_litterman"
 
   # Benchmark de equilibrio inicial (w_m):
   # - "risk_parity": Equal Risk Contribution (ERC) neutro sobre os 7 ativos
@@ -58,28 +58,37 @@ black_litterman:
       - Bitcoin
 
   # Views em excesso ao CDI real (valores anuais em decimal)
+  # Bitcoin mantido sem view (neutro no equilibrio) por forcas opostas (juros EUA vs. fiscal global)
   views:
     - name: "NTNB_carrego"
-      description: "NTN-B com carrego real prospectivo de IPCA + 7,0% a.a. (+1,50% sobre CDI real)"
+      description: "NTN-B travando carrego real de IPCA + 7,0% a.a. ate o vencimento (+1,50% sobre CDI real)"
       picking:
         NTNB: 1.0
       expected_excess_return: 0.015
       confidence: 0.75
 
     - name: "Mag7_vs_SP493"
-      description: "Mag7 supera S&P 500 ex-Mag7 em +2,50% a.a. em BRL real"
+      description: "Mag7 supera S&P 500 ex-Mag7 em +2,00% a.a. em BRL real (moderado por juro EUA alto)"
       picking:
         Mag7: 1.0
         SP500_ex_Mag7: -1.0
-      expected_excess_return: 0.025
-      confidence: 0.50
+      expected_excess_return: 0.020
+      confidence: 0.45
 
-    - name: "Bolsa_BR_premio"
-      description: "Bolsa Brasil com premio de +3,00% a.a. sobre o CDI real (IPCA + 8,5% a.a.)"
+    - name: "Bolsa_BR_vs_CDI"
+      description: "Corte gradual de juros no BR favorece Ibovespa vs. CDI (+3,50%), mas politica fiscal gera alta incerteza"
       picking:
         Bolsa_BR: 1.0
-      expected_excess_return: 0.030
-      confidence: 0.45
+        CDI: -1.0
+      expected_excess_return: 0.035
+      confidence: 0.25
+
+    - name: "US_Bonds_juros_eua"
+      description: "Juros EUA altos e menor diferencial com BR favorecem US Bonds em BRL real (IPCA + 7,3%), com risco de duration"
+      picking:
+        US_Bonds: 1.0
+      expected_excess_return: 0.018
+      confidence: 0.40
 
 otimizacao:
   long_only: true

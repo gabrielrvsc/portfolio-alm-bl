@@ -281,23 +281,27 @@ run_black_litterman_base <- function(
   post_hl <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_hl, tau_2)
   post_id <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_id, tau_2)
 
-  # Selecao principal conforme YAML ("he_litterman" ou "idzorek")
-  omega_method <- bl_cfg$omega_method %||% "he_litterman"
-  post_main <- if (omega_method == "idzorek") post_id else post_hl
+  # Selecao principal conforme YAML ("idzorek" ou "he_litterman")
+  omega_method <- bl_cfg$omega_method %||% "idzorek"
+  Omega_main <- if (omega_method == "idzorek") Omega_id else Omega_hl
+  post_main  <- if (omega_method == "idzorek") post_id else post_hl
 
   message("[3/4] Otimizando as 5 carteiras de referencia (sem ALM)...")
   w_bl_irrestrito <- solve_bl_unconstrained(post_main$mu_bl, post_main$Sigma_bl, delta, budget_constraint = TRUE)
   w_bl_longonly   <- solve_bl_qp(post_main$mu_bl, post_main$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
   w_bl_tetos      <- solve_bl_qp(post_main$mu_bl, post_main$Sigma_bl, delta, long_only = TRUE, upper_bounds = ub)
-  w_bl_idzorek    <- solve_bl_qp(post_id$mu_bl,   post_id$Sigma_bl,   delta, long_only = TRUE, upper_bounds = NULL)
+
+  alt_name <- if (omega_method == "idzorek") "BL_HeLitterman_LongOnly" else "BL_Idzorek_LongOnly"
+  post_alt <- if (omega_method == "idzorek") post_hl else post_id
+  w_bl_alt <- solve_bl_qp(post_alt$mu_bl, post_alt$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
 
   carteiras_lista <- list(
-    Equilibrio_wm       = w_m,
-    BL_Irrestrito       = w_bl_irrestrito,
-    BL_LongOnly         = w_bl_longonly,
-    BL_LongOnly_Tetos   = w_bl_tetos,
-    BL_Idzorek_LongOnly = w_bl_idzorek
+    Equilibrio_wm     = w_m,
+    BL_Irrestrito     = w_bl_irrestrito,
+    BL_LongOnly       = w_bl_longonly,
+    BL_LongOnly_Tetos = w_bl_tetos
   )
+  carteiras_lista[[alt_name]] <- w_bl_alt
 
   # Tabela consolidada de pesos e metricas
   pesos_df <- dplyr::bind_rows(lapply(names(carteiras_lista), function(nm) {
@@ -343,7 +347,7 @@ run_black_litterman_base <- function(
   sens_q_list <- lapply(q2_seq, function(q2_val) {
     Q_i <- views$Q
     Q_i[2L] <- q2_val
-    post_i <- compute_bl_posterior(Pi, Sigma, views$P, Q_i, Omega_hl, tau_2)
+    post_i <- compute_bl_posterior(Pi, Sigma, views$P, Q_i, Omega_main, tau_2)
     w_i <- solve_bl_qp(post_i$mu_bl, post_i$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
     data.frame(
       Q2 = q2_val,
@@ -366,8 +370,8 @@ run_black_litterman_base <- function(
 
   tau2_seq <- c(0.01, 0.05, 0.10, 0.25, 0.50, 1.00)
   sens_tau_list <- lapply(tau2_seq, function(t2) {
-    p1 <- compute_bl_posterior(Pi,      Sigma, views$P, views$Q, Omega_hl, t2)
-    p2 <- compute_bl_posterior(Pi_pert, Sigma, views$P, views$Q, Omega_hl, t2)
+    p1 <- compute_bl_posterior(Pi,      Sigma, views$P, views$Q, Omega_main, t2)
+    p2 <- compute_bl_posterior(Pi_pert, Sigma, views$P, views$Q, Omega_main, t2)
     w1 <- solve_bl_qp(p1$mu_bl, p1$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
     w2 <- solve_bl_qp(p2$mu_bl, p2$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
     data.frame(
@@ -407,7 +411,7 @@ run_black_litterman_base <- function(
 
   sens_delta_mkt <- dplyr::bind_rows(lapply(delta_seq, function(d_mkt) {
     Pi_d <- compute_equilibrium_returns(Sigma, w_m, d_mkt)
-    post_d <- compute_bl_posterior(Pi_d, Sigma, views$P, views$Q, Omega_hl, tau_2)
+    post_d <- compute_bl_posterior(Pi_d, Sigma, views$P, views$Q, Omega_main, tau_2)
     data.frame(
       delta = d_mkt,
       Ativo = ativos,

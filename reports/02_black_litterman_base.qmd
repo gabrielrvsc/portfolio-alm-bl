@@ -145,13 +145,15 @@ knitr::kable(
 
 ### 2.1 Especificação das *Views*
 
-As *views* são definidas em `config/assumptions.yaml` em termos de **retorno esperado em excesso ao CDI real** (ou diferencial relativo entre ativos):
+As *views* são definidas em `config/assumptions.yaml` em termos de **retorno esperado em excesso ao CDI real** (ou diferencial relativo entre ativos). O `Bitcoin` é mantido intencionalmente **sem *view*** (neutro no equilíbrio) por combinar forças opostas — pressão negativa de juros americanos elevados versus atratividade como reserva alternativa diante do risco fiscal global.
 
 ```{r tbl-views}
 v_obj <- resultados_bl$views
+pi_view_eq <- as.numeric(v_obj$P %*% resultados_bl$Pi)
 df_views <- data.frame(
   View             = v_obj$view_names,
   Descricao        = v_obj$descriptions,
+  Eq_PPi           = percent(pi_view_eq, accuracy = 0.01),
   Q_Excesso        = percent(v_obj$Q, accuracy = 0.01),
   Confianca_Idz    = percent(v_obj$confidences, accuracy = 1),
   Desvio_Omega_HL  = percent(unname(sqrt(diag(resultados_bl$Omega_hl))), accuracy = 0.01),
@@ -162,9 +164,9 @@ df_views <- data.frame(
 knitr::kable(
   df_views,
   row.names = FALSE,
-  col.names = c("View", "Descrição", "Q (Excesso)", "Confiança (Idzorek)", "σ(Ω) He-Litterman", "σ(Ω) Idzorek"),
-  align = c("l", "l", "r", "r", "r", "r"),
-  caption = "Views configuradas e desvios-padrão implícitos de incerteza em Ω (calculados sobre Σ_adj)."
+  col.names = c("View", "Descrição", "Equilíbrio (P Π)", "Q (Excesso)", "Confiança (Idzorek)", "σ(Ω) He-Litterman", "σ(Ω) Idzorek"),
+  align = c("l", "l", "r", "r", "r", "r", "r"),
+  caption = "Views macro configuradas, ponto de partida no equilíbrio (P Π) e incertezas implícitas em Ω sobre Σ_adj."
 )
 ```
 
@@ -205,21 +207,23 @@ ggplot(ret_plot_df, aes(x = Ativo, y = Retorno_Real, fill = Modelo)) +
 ```
 
 ```{r tbl-retornos-completos}
+is_idz <- identical(resultados_bl$omega_method, "idzorek")
 tbl_ret <- resultados_bl$tabela_retornos |>
   transmute(
     Ativo,
     `Vol Efetiva (Σ_adj)` = percent(Vol_Amostral_aa, 0.01),
     `Vol Post. (Σ_BL)`    = percent(Vol_Posterior_aa, 0.01),
     `Π (Excesso)`         = percent(Pi_Excesso, 0.01),
-    `μ_BL HL (Exc.)`      = percent(Mu_BL_HL_Excesso, 0.01),
     `μ_BL Idz (Exc.)`     = percent(Mu_BL_Idz_Excesso, 0.01),
-    `μ_BL HL (IPCA+)`     = percent(Mu_BL_HL_Real, 0.01)
+    `μ_BL HL (Exc.)`      = percent(Mu_BL_HL_Excesso, 0.01),
+    `Ret. Total (IPCA+)`  = percent(if (is_idz) Mu_BL_Idz_Real else Mu_BL_HL_Real, 0.01)
   )
 knitr::kable(
   tbl_ret,
   row.names = FALSE,
   align = c("l", rep("r", 6)),
-  caption = "Volatilidades (pré e pós-atualização) e retornos esperados em BRL Real."
+  caption = sprintf("Volatilidades e retornos esperados em BRL Real (coluna IPCA+ pelo método principal: %s).",
+                    resultados_bl$omega_method)
 )
 ```
 
@@ -227,13 +231,13 @@ knitr::kable(
 
 ## 3. Carteiras Ótimas de Referência (Sem ALM)
 
-Comparamos 5 carteiras sob a função objetivo média-variância $\max_w \mu^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w$ sujeita a $\sum w_i = 1$:
+Comparamos 5 carteiras sob a função objetivo média-variância $\max_w \mu^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w$ sujeita a $\sum w_i = 1$ (usando **`r resultados_bl$omega_method`** como calibração principal):
 
 1. **`Equilibrio_wm`**: carteira neutra `Risk Parity + CDS`.
 2. **`BL_Irrestrito`**: solução fechada analítica via multiplicador de Lagrange (permite posições vendidas).
 3. **`BL_LongOnly`**: otimização quadrática via `quadprog::solve.QP` com $w_i \ge 0$.
 4. **`BL_LongOnly_Tetos`**: `quadprog` *long-only* + tetos máximos de concentração do YAML.
-5. **`BL_Idzorek_LongOnly`**: `quadprog` *long-only* com $\Omega$ calibrado pelas confianças individuais ($c_i$).
+5. **`r if (identical(resultados_bl$omega_method, "idzorek")) "\x60BL_HeLitterman_LongOnly\x60" else "\x60BL_Idzorek_LongOnly\x60"`**: `quadprog` *long-only* pelo método alternativo de $\Omega$ para comparação direta.
 
 ```{r fig-pesos-carteiras, fig.height=4.6, fig.width=9.2}
 pesos_long <- resultados_bl$pesos_df |>
@@ -318,7 +322,7 @@ ggplot(q_df, aes(x = Q2, y = Valor, color = Ativo)) +
 ```
 
 ### 4.2 Estabilidade: Perturbação de `+0,5%` no `SP500_ex_Mag7` ($\tau_2$ vs. Markowitz Puro)
-Aplicamos uma pequena perturbação de `+0,50% a.a.` no retorno esperado do `SP500_ex_Mag7`, comparando o deslocamento dos pesos ($\Delta w$) no otimizador Markowitz direto contra o Black-Litterman para diferentes valores de $\tau_2$ (com $\Omega$ fixo via $\tau_1 = 0{,}05$: quanto menor $\tau_2$, maior a âncora no *prior* $\Pi$; quanto maior $\tau_2$, maior o peso das *views*).
+Aplicamos uma pequena perturbação de `+0,50% a.a.` no retorno esperado do `SP500_ex_Mag7`, comparando o deslocamento dos pesos ($\Delta w$) no otimizador Markowitz direto contra o Black-Litterman para diferentes valores de $\tau_2$ (mantendo a calibração principal de $\Omega$ fixa: quanto menor $\tau_2$, maior a âncora no *prior* $\Pi$; quanto maior $\tau_2$, maior o peso das *views*).
 
 ```{r fig-sens-tau, fig.height=4.8, fig.width=8.8}
 tau_df <- resultados_bl$sensibilidade_tau$curva_bl |>
@@ -338,7 +342,7 @@ ggplot(tau_df, aes(x = tau_2, y = Delta_Peso, color = Ativo)) +
   labs(
     title = "Variação nos Pesos (Δw) após Perturbação de +0,50% no SP500_ex_Mag7",
     subtitle = "Triângulos em τ₂ = 0: Markowitz direto sobre Π; Linhas: Black-Litterman em função de τ₂",
-    x = "τ₂ (incerteza relativa do prior; τ₁ fixo em 0,05)",
+    x = sprintf("τ₂ (incerteza relativa do prior; Ω fixo pelo método %s)", resultados_bl$omega_method),
     y = "Deslocamento de Peso (Δw)", color = NULL
   ) +
   theme_minimal(base_size = 11) +
