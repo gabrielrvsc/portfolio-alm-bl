@@ -1,4 +1,5 @@
 # ==============================================================================
+# ==============================================================================
 # 00_utils.R
 # Funcoes auxiliares compartilhadas de validacao matricial, leitura de YAML,
 # estatisticas de portfolio e paleta institucional.
@@ -80,14 +81,15 @@ load_assumptions <- function(path = "config/assumptions.yaml") {
   if (!is.finite(peso_brl) || peso_brl < 0 || peso_brl > 1) {
     stop("benchmark$peso_brl deve estar entre 0 e 1.")
   }
-  p_brl <- unlist(bm$pesos_intra_brl)
-  p_usd <- unlist(bm$pesos_intra_usd)
-  if (length(intersect(names(p_brl), names(p_usd))) > 0L ||
-      !setequal(c(names(p_brl), names(p_usd)), ativos)) {
-    stop("pesos_intra_brl e pesos_intra_usd devem formar uma particao exata de 'universo$ativos'.")
+  peso_consumo_brl <- as.numeric(bm$peso_consumo_brl %||% 0.65)
+  if (!is.finite(peso_consumo_brl) || peso_consumo_brl < 0 || peso_consumo_brl > 1) {
+    stop("benchmark$peso_consumo_brl deve estar entre 0 e 1.")
   }
-  if (sum(p_brl) <= 0 || sum(p_usd) <= 0 || any(c(p_brl, p_usd) < 0)) {
-    stop("Pesos intra-bloco devem ser nao-negativos e positivos na soma de cada bloco.")
+  ativos_brl <- unlist(bm$ativos_brl, use.names = FALSE)
+  ativos_usd <- unlist(bm$ativos_usd, use.names = FALSE)
+  if (length(intersect(ativos_brl, ativos_usd)) > 0L ||
+      !setequal(c(ativos_brl, ativos_usd), ativos)) {
+    stop("ativos_brl e ativos_usd devem formar uma particao exata de 'universo$ativos'.")
   }
 
   if (!is.null(cfg$otimizacao$upper_bounds)) {
@@ -104,8 +106,9 @@ load_assumptions <- function(path = "config/assumptions.yaml") {
 
   cfg$universo$ativos_vec <- ativos
   cfg$black_litterman$benchmark$peso_brl <- peso_brl
-  cfg$black_litterman$benchmark$pesos_intra_brl_vec <- p_brl
-  cfg$black_litterman$benchmark$pesos_intra_usd_vec <- p_usd
+  cfg$black_litterman$benchmark$peso_consumo_brl <- peso_consumo_brl
+  cfg$black_litterman$benchmark$ativos_brl_vec <- ativos_brl
+  cfg$black_litterman$benchmark$ativos_usd_vec <- ativos_usd
 
   # Validacao opcional do fator soberano Brasil (CDS)
   sov <- cfg$risco_soberano_br
@@ -123,16 +126,16 @@ load_assumptions <- function(path = "config/assumptions.yaml") {
       stop("Nomes em 'risco_soberano_br$cargas' devem coincidir com 'universo$ativos'.")
     }
     cds_bps <- as.numeric(sov$cds_5y_bps %||% 0)
-    lgd     <- as.numeric(sov$lgd_local %||% 0.25)
-    kappa   <- as.numeric(sov$kappa_fisico %||% 0.50)
+    lgd <- as.numeric(sov$lgd_local %||% 0.25)
+    kappa <- as.numeric(sov$kappa_fisico %||% 0.50)
     if (cds_bps < 0 || lgd <= 0 || lgd > 1 || kappa <= 0 || kappa > 1) {
       stop("Parametros de 'risco_soberano_br' fora do intervalo valido.")
     }
-    cfg$risco_soberano_br$ativo        <- isTRUE(sov$ativo)
-    cfg$risco_soberano_br$cds_5y_bps   <- cds_bps
-    cfg$risco_soberano_br$lgd_local    <- lgd
+    cfg$risco_soberano_br$ativo <- isTRUE(sov$ativo)
+    cfg$risco_soberano_br$cds_5y_bps <- cds_bps
+    cfg$risco_soberano_br$lgd_local <- lgd
     cfg$risco_soberano_br$kappa_fisico <- kappa
-    cfg$risco_soberano_br$cargas_vec   <- as.numeric(cargas[ativos])
+    cfg$risco_soberano_br$cargas_vec <- as.numeric(cargas[ativos])
     names(cfg$risco_soberano_br$cargas_vec) <- ativos
   }
 
@@ -220,22 +223,61 @@ compute_risk_parity_weights <- function(Sigma, tol = 1e-6) {
   w
 }
 
-#' Calcula pesos de benchmark por split Brasil / Exterior parametrizado por peso_brl.
+#' Calcula pesos de benchmark por split Brasil / Exterior parametrizado apenas
+#' por peso_brl, aplicando Risk Parity (ERC) dentro de cada bloco separadamente.
 compute_brl_usd_split_weights <- function(
-    peso_brl = 0.70,
-    pesos_intra_brl,
-    pesos_intra_usd,
-    asset_names
+  Sigma,
+  peso_brl = 0.70,
+  ativos_brl,
+  ativos_usd,
+  asset_names
 ) {
   if (!is.finite(peso_brl) || peso_brl < 0 || peso_brl > 1) {
     stop("peso_brl deve estar entre 0 e 1.")
   }
-  w_brl <- peso_brl * (pesos_intra_brl / sum(pesos_intra_brl))
-  w_usd <- (1 - peso_brl) * (pesos_intra_usd / sum(pesos_intra_usd))
+  Sigma <- validate_psd_matrix(Sigma, "Sigma")
+  w_intra_brl <- compute_risk_parity_weights(Sigma[ativos_brl, ativos_brl, drop = FALSE])
+  w_intra_usd <- compute_risk_parity_weights(Sigma[ativos_usd, ativos_usd, drop = FALSE])
+
+  w_brl <- peso_brl * w_intra_brl
+  w_usd <- (1 - peso_brl) * w_intra_usd
   w <- c(w_brl, w_usd)[asset_names]
   names(w) <- asset_names
   validate_weights_sum(w, "brl_usd_split")
   w
+}
+
+#' Re-precifica retornos mensais para uma cesta de poder de compra
+#' (peso_consumo_brl BRL Real + (1 - peso_consumo_brl) USD Real)
+#' e retorna a matriz de covariancia anualizada nessa unidade de conta.
+compute_basket_covariance <- function(
+  retornos_mensais,
+  fatores_macro_mensais,
+  ativos,
+  peso_consumo_brl = 0.65
+) {
+  if (!is.finite(peso_consumo_brl) || peso_consumo_brl < 0 || peso_consumo_brl > 1) {
+    stop("peso_consumo_brl deve estar entre 0 e 1.")
+  }
+  if (is.null(fatores_macro_mensais)) {
+    stop("fatores_macro_mensais ausente em diagnosticos_coleta. Reexecute R/00_coleta_dados.R.")
+  }
+
+  df <- dplyr::inner_join(retornos_mensais, fatores_macro_mensais, by = "date")
+  if (nrow(df) != nrow(retornos_mensais) || anyNA(df$r_usd_brl_real)) {
+    stop("Falha ao alinhar retornos_mensais com fatores_macro_mensais.")
+  }
+
+  denom <- 1 + (1 - peso_consumo_brl) * df$r_usd_brl_real
+  R_cesta <- sapply(ativos, function(a) (1 + df[[a]]) / denom - 1)
+  colnames(R_cesta) <- ativos
+
+  Sigma_cesta <- validate_psd_matrix(stats::cov(R_cesta) * 12, "Sigma_cesta")
+  list(
+    Sigma_cesta      = Sigma_cesta,
+    vols_cesta       = sqrt(diag(Sigma_cesta)),
+    peso_consumo_brl = peso_consumo_brl
+  )
 }
 
 #' Constroi o vetor de pesos benchmark w_m conforme metodo e parametro peso_brl.
@@ -250,10 +292,11 @@ build_benchmark_weights <- function(Sigma, cfg, method = NULL, peso_brl = NULL) 
   }
   if (m == "brl_usd_split") {
     return(compute_brl_usd_split_weights(
-      peso_brl        = p_brl_arg,
-      pesos_intra_brl = bm$pesos_intra_brl_vec,
-      pesos_intra_usd = bm$pesos_intra_usd_vec,
-      asset_names     = ativos
+      Sigma       = Sigma,
+      peso_brl    = p_brl_arg,
+      ativos_brl  = bm$ativos_brl_vec,
+      ativos_usd  = bm$ativos_usd_vec,
+      asset_names = ativos
     ))
   }
   stop(sprintf("Metodo de benchmark desconhecido: '%s'. Use 'risk_parity' ou 'brl_usd_split'.", m))
@@ -294,8 +337,10 @@ build_views_matrices <- function(views_cfg, asset_names) {
     picks <- unlist(v$picking)
     unknown <- setdiff(names(picks), asset_names)
     if (length(unknown) > 0L) {
-      stop(sprintf("View '%s' referencia ativo desconhecido: %s",
-                   view_names[i], paste(unknown, collapse = ", ")))
+      stop(sprintf(
+        "View '%s' referencia ativo desconhecido: %s",
+        view_names[i], paste(unknown, collapse = ", ")
+      ))
     }
     P[i, names(picks)] <- as.numeric(picks)
   }

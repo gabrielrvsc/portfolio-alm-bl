@@ -469,6 +469,7 @@ run_data_pipeline <- function(output_path = "data/retornos_brl_real.rda") {
     Mag7          = r_mag7_brl,
     US_Bonds      = r_ief_brl,
     Bitcoin       = r_btc_brl,
+    PTAX          = r_ptax,
     stringsAsFactors = FALSE
   )
 
@@ -513,6 +514,21 @@ run_data_pipeline <- function(output_path = "data/retornos_brl_real.rda") {
     ) |>
     dplyr::select("date", dplyr::all_of(ASSET_COLS)) |>
     as.data.frame()
+
+  # Fatores macro mensais (PTAX nominal, IPCA e USD/BRL real) para numerarios alternativos
+  fatores_macro_mensais <- nom_with_ipca |>
+    dplyr::filter(.data$ym >= first_full_ym) |>
+    dplyr::group_by(.data$ym) |>
+    dplyr::summarise(
+      date           = max(.data$date),
+      r_ptax_nom     = prod(1 + .data$PTAX) - 1,
+      ipca           = dplyr::first(.data$pi_m),
+      r_usd_brl_real = (1 + .data$r_ptax_nom) / (1 + .data$ipca) - 1,
+      .groups        = "drop"
+    ) |>
+    dplyr::select("date", "r_ptax_nom", "ipca", "r_usd_brl_real") |>
+    as.data.frame()
+  stopifnot(nrow(fatores_macro_mensais) == nrow(retornos_mensais), !anyNA(fatores_macro_mensais))
 
   # Validacao matematica rigorosa: composicao diaria dentro do mes == calculo mensal fechado
   comp_check <- retornos_diarios |>
@@ -580,10 +596,11 @@ run_data_pipeline <- function(output_path = "data/retornos_brl_real.rda") {
       Frequencia_Nativa = c("Diaria", "Diaria", "Diaria", "Diaria", "Diaria", "Diaria", "Diaria 24/7", "Diaria", "Mensal"),
       stringsAsFactors = FALSE
     ),
-    auditoria_ntnb      = auditoria_ntnb,
-    auditoria_ex_mag7   = auditoria_ex_mag7,
-    resumo_metricas     = resumo_metricas,
-    cov_anual_diaria    = cov_anual_diaria,
+    auditoria_ntnb         = auditoria_ntnb,
+    auditoria_ex_mag7      = auditoria_ex_mag7,
+    resumo_metricas        = resumo_metricas,
+    fatores_macro_mensais  = fatores_macro_mensais,
+    cov_anual_diaria       = cov_anual_diaria,
     cov_anual_mensal    = cov_anual_mensal,
     cor_diaria          = cor_diaria,
     cor_mensal          = cor_mensal

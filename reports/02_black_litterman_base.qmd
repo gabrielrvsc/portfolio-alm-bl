@@ -69,8 +69,13 @@ $$\Sigma_{\text{adj}} = \Sigma_{\text{hist}} + \sigma_{\text{sov}}^2 \, \ell \el
 
 Esse ajuste eleva a volatilidade efetiva de `CDI` (`1,81%` $\to$ `4,83%`) e `NTNB` (`6,83%` $\to$ `8,16%`) de maneira correlacionada ao emissor Brasil, preservando a volatilidade dos ativos globais e mantendo o numerário 100% em **BRL Real** para não haver dupla contagem quando inserirmos a dolarização do consumo no ALM.
 
-### 1.2 Comparação das Três Candidatas de Peso Benchmark ($w_m$)
-Antes de adotarmos o ponto de partida definitivo, comparamos objetivamente as três candidatas implementadas no motor:
+### 1.2 Comparação das Quatro Candidatas de Peso Benchmark ($w_m$)
+Antes de adotarmos o ponto de partida definitivo, comparamos objetivamente as **quatro candidatas** construídas a partir da matriz de covariância:
+
+1. **Split BRL/USD (`70/30` — ERC intra-bloco):** fixa apenas a divisão Brasil (`70%`) vs. Exterior (`30%`) e aplica paridade de risco (*Equal Risk Contribution*) dentro de cada bloco separadamente sobre $\Sigma_{\text{adj}}$.
+2. **Risk Parity Puro ($\Sigma_{\text{hist}}$):** ERC irrestrito nos 7 ativos sem ajuste de risco soberano.
+3. **Risk Parity + CDS ($\Sigma_{\text{adj}}$, Escolhido):** ERC nos 7 ativos sobre $\Sigma_{\text{adj}}$ em BRL Real.
+4. **Cesta 65/35 BRL/USD (ERC):** re-precifica todos os retornos mensais diretamente no numerário de uma cesta de consumo **65% Real / 35% Dólar** e aplica ERC sobre a $\Sigma_{\text{cesta}}$ resultante (sem fator CDS adicional).
 
 ```{r tbl-candidatas-bm}
 cand <- resultados_bl$candidatos_benchmark
@@ -78,12 +83,13 @@ brl_mask <- cand$Ativo %in% c("CDI", "NTNB", "Bolsa_BR")
 usd_mask <- !brl_mask
 
 totais_cand <- data.frame(
-  Ativo            = c("Total Brasil", "Total Exterior"),
-  Split_BRL_USD    = c(sum(cand$Split_BRL_USD[brl_mask]),    sum(cand$Split_BRL_USD[usd_mask])),
-  Risk_Parity_Puro = c(sum(cand$Risk_Parity_Puro[brl_mask]), sum(cand$Risk_Parity_Puro[usd_mask])),
-  Risk_Parity_CDS  = c(sum(cand$Risk_Parity_CDS[brl_mask]),  sum(cand$Risk_Parity_CDS[usd_mask])),
-  row.names        = NULL,
-  stringsAsFactors = FALSE
+  Ativo             = c("Total Brasil", "Total Exterior"),
+  Split_BRL_USD     = c(sum(cand$Split_BRL_USD[brl_mask]),     sum(cand$Split_BRL_USD[usd_mask])),
+  Risk_Parity_Puro  = c(sum(cand$Risk_Parity_Puro[brl_mask]),  sum(cand$Risk_Parity_Puro[usd_mask])),
+  Risk_Parity_CDS   = c(sum(cand$Risk_Parity_CDS[brl_mask]),   sum(cand$Risk_Parity_CDS[usd_mask])),
+  Risk_Parity_Cesta = c(sum(cand$Risk_Parity_Cesta[brl_mask]), sum(cand$Risk_Parity_Cesta[usd_mask])),
+  row.names         = NULL,
+  stringsAsFactors  = FALSE
 )
 
 tbl_cand <- bind_rows(cand, totais_cand) |>
@@ -92,15 +98,22 @@ tbl_cand <- bind_rows(cand, totais_cand) |>
 knitr::kable(
   tbl_cand,
   row.names = FALSE,
-  col.names = c("Ativo / Bloco", "Split BRL/USD (70/30)", "Risk Parity Puro (Σ hist.)", "Risk Parity + CDS (Escolhido)"),
-  align = c("l", "r", "r", "r"),
+  col.names = c(
+    "Ativo / Bloco",
+    sprintf("Split %.0f/%.0f (ERC intra)", resultados_bl$peso_brl_cfg * 100, (1 - resultados_bl$peso_brl_cfg) * 100),
+    "Risk Parity Puro (Σ hist.)",
+    "Risk Parity + CDS (Escolhido)",
+    sprintf("Cesta %.0f/%.0f BRL/USD (ERC)", resultados_bl$cesta_consumo$peso_consumo_brl * 100, (1 - resultados_bl$cesta_consumo$peso_consumo_brl) * 100)
+  ),
+  align = c("l", "r", "r", "r", "r"),
   caption = "Pesos candidatos de benchmark inicial (w_m) antes da aplicação das views."
 )
 ```
 
 **Por que seguimos com `Risk Parity + CDS`?**
-1. **Dispensa escolha arbitrária de proporção Brasil/Exterior:** ao contrário do `Split 70/30`, os pesos derivam diretamente de $\Sigma_{\text{adj}}$ pela condição de contribuição igualitária ao risco ($RC_i = 1/7 \approx 14{,}3\%$).
-2. **Corrige o viés pró-`CDI` do `Risk Parity Puro`:** sem o fator soberano, a baixa volatilidade histórica do `CDI` empurra **`r percent(cand$Risk_Parity_Puro[cand$Ativo == "CDI"], 0.1)`** da carteira inicial para `CDI` (`82,0%` em Brasil). Com o fator CDS (`4,47% a.a.`), o equilíbrio neutro desloca-se organicamente para **`r percent(totais_cand$Risk_Parity_CDS[1], 0.1)` Brasil / `r percent(totais_cand$Risk_Parity_CDS[2], 0.1)` Exterior**, garantindo prêmios implícitos $\Pi_i > 0$ bem distribuídos.
+1. **Dispensa escolha arbitrária de proporção Brasil/Exterior:** ao contrário do `Split 70/30` (que fixa externamente o corte `peso_brl`, mesmo já usando ERC dentro de cada bloco), os pesos derivam integralmente da matriz de risco $\Sigma_{\text{adj}}$ ($RC_i = 1/7 \approx 14{,}3\%$).
+2. **Corrige o viés pró-`CDI` do `Risk Parity Puro`:** sem o fator soberano, a baixa volatilidade histórica do `CDI` empurra **`r percent(cand$Risk_Parity_Puro[cand$Ativo == "CDI"], 0.1)`** da carteira inicial para `CDI` (`82,0%` em Brasil). Com o fator CDS (`4,47% a.a.`), o equilíbrio desloca-se organicamente para **`r percent(totais_cand$Risk_Parity_CDS[1], 0.1)` Brasil / `r percent(totais_cand$Risk_Parity_CDS[2], 0.1)` Exterior**.
+3. **Preserva o numerário em BRL Real para o ALM:** a **4ª candidata (`Cesta 65/35`)** ilustra de forma muito coerente o que acontece quando medimos o risco em uma cesta `65% Real / 35% Dólar` — a volatilidade efetiva do `CDI` sobe para **`r percent(resultados_bl$cesta_consumo$vols_cesta["CDI"], 0.01)`** e a de `US_Bonds` cai para **`r percent(resultados_bl$cesta_consumo$vols_cesta["US_Bonds"], 0.01)`**, elevando o bloco internacional para **`r percent(totais_cand$Risk_Parity_Cesta[2], 0.1)`**. Optamos por manter o modelo principal em **BRL Real (`Risk Parity + CDS`)** para não mudar a unidade de conta (`IPCA+`) e deixar a fração dolarizada do consumo entrar explicitamente como passivo $L_0$ na etapa de **ALM**, evitando dupla contagem.
 
 ### 1.3 Benchmark Escolhido e Retornos Implícitos ($\Pi = \delta \Sigma_{\text{adj}} w_m$)
 

@@ -206,32 +206,45 @@ run_black_litterman_base <- function(
 
   bm_method_eff <- benchmark_method %||% bl_cfg$benchmark$method
   peso_brl_eff  <- if (is.null(peso_brl)) bl_cfg$benchmark$peso_brl else as.numeric(peso_brl)
+  peso_cesta    <- bl_cfg$benchmark$peso_consumo_brl
 
-  # 3 candidatas de benchmark para comparacao didatica
-  w_m_split  <- build_benchmark_weights(Sigma_hist, cfg, method = "brl_usd_split", peso_brl = peso_brl_eff)
+  # 4a candidata: Cesta de poder de compra (65% Real / 35% Dolar)
+  cesta_res <- compute_basket_covariance(
+    retornos_mensais      = retornos_mensais,
+    fatores_macro_mensais = diagnosticos_coleta$fatores_macro_mensais,
+    ativos                = ativos,
+    peso_consumo_brl      = peso_cesta
+  )
+
+  # 4 candidatas de benchmark para comparacao didatica
+  w_m_split  <- build_benchmark_weights(Sigma, cfg, method = "brl_usd_split", peso_brl = peso_brl_eff)
   w_m_rp0    <- build_benchmark_weights(Sigma_hist, cfg, method = "risk_parity")
   w_m_rp_cds <- build_benchmark_weights(sov_res$Sigma_adj, cfg, method = "risk_parity")
+  w_m_cesta  <- compute_risk_parity_weights(cesta_res$Sigma_cesta)
 
   # Benchmark ativo no modelo (calculado sobre a matriz Sigma ativa)
   w_m <- build_benchmark_weights(Sigma, cfg, method = bm_method_eff, peso_brl = peso_brl_eff)
 
   rc_rp0    <- compute_risk_contributions(w_m_rp0, Sigma_hist)
   rc_rp_cds <- compute_risk_contributions(w_m_rp_cds, sov_res$Sigma_adj)
+  rc_cesta  <- compute_risk_contributions(w_m_cesta, cesta_res$Sigma_cesta)
   rc_split  <- compute_risk_contributions(w_m_split, Sigma)
   rc_wm     <- compute_risk_contributions(w_m, Sigma)
   max_err_erc <- max(
     max(abs(rc_rp0 - (1 / length(ativos)))),
-    max(abs(rc_rp_cds - (1 / length(ativos))))
+    max(abs(rc_rp_cds - (1 / length(ativos)))),
+    max(abs(rc_cesta - (1 / length(ativos))))
   )
   stopifnot(max_err_erc < 1e-6)
 
   candidatos_benchmark <- data.frame(
-    Ativo            = ativos,
-    Split_BRL_USD    = unname(as.numeric(w_m_split)),
-    Risk_Parity_Puro = unname(as.numeric(w_m_rp0)),
-    Risk_Parity_CDS  = unname(as.numeric(w_m_rp_cds)),
-    row.names        = NULL,
-    stringsAsFactors = FALSE
+    Ativo             = ativos,
+    Split_BRL_USD     = unname(as.numeric(w_m_split)),
+    Risk_Parity_Puro  = unname(as.numeric(w_m_rp0)),
+    Risk_Parity_CDS   = unname(as.numeric(w_m_rp_cds)),
+    Risk_Parity_Cesta = unname(as.numeric(w_m_cesta)),
+    row.names         = NULL,
+    stringsAsFactors  = FALSE
   )
 
   Pi_rp_ativo <- compute_equilibrium_returns(Sigma, if (sov_res$ativo) w_m_rp_cds else w_m_rp0, delta)
@@ -420,6 +433,7 @@ run_black_litterman_base <- function(
     candidatos_benchmark   = candidatos_benchmark,
     benchmarks_comparacao  = benchmarks_comparacao,
     sovereign_risk         = sov_res,
+    cesta_consumo          = cesta_res,
     Sigma                  = Sigma,
     Pi                     = Pi,
     views                  = views,

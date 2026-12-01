@@ -41,20 +41,21 @@ black_litterman:
   omega_method: "he_litterman" # "he_litterman" ou "idzorek"
 
   # Benchmark de equilibrio inicial (w_m):
-  # - "risk_parity": Equal Risk Contribution (ERC) neutro a partir de Sigma
-  # - "brl_usd_split": blocos Brasil/Exterior parametrizados por peso_brl
+  # - "risk_parity": Equal Risk Contribution (ERC) neutro sobre os 7 ativos
+  # - "brl_usd_split": split Brasil/Exterior parametrizado por peso_brl, com ERC intra-bloco
   benchmark:
     method: "risk_parity"
-    peso_brl: 0.70          # Usado em "brl_usd_split" (peso_usd = 1 - peso_brl)
-    pesos_intra_brl:
-      CDI: 30.0
-      NTNB: 25.0
-      Bolsa_BR: 15.0
-    pesos_intra_usd:
-      SP500_ex_Mag7: 13.0
-      Mag7: 6.5             # Proporcao Mag7 / (SP500_ex_Mag7 + Mag7) = 33,3%
-      US_Bonds: 9.0
-      Bitcoin: 1.5
+    peso_brl: 0.70          # Unico argumento de split no modo "brl_usd_split" (peso_usd = 1 - peso_brl)
+    peso_consumo_brl: 0.65  # Fracao em BRL da 4a candidata (cesta 65% Real / 35% Dolar)
+    ativos_brl:
+      - CDI
+      - NTNB
+      - Bolsa_BR
+    ativos_usd:
+      - SP500_ex_Mag7
+      - Mag7
+      - US_Bonds
+      - Bitcoin
 
   # Views em excesso ao CDI real (valores anuais em decimal)
   views:
