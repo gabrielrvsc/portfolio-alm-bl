@@ -1,0 +1,70 @@
+# ==============================================================================
+# assumptions.yaml
+# Premissas do universo de ativos, parametros Black-Litterman e restricoes.
+# Todas as taxas e retornos estao em base BRL Real (descontado do IPCA).
+# ==============================================================================
+
+universo:
+  ativos:
+    - CDI
+    - NTNB
+    - Bolsa_BR
+    - SP500_ex_Mag7
+    - Mag7
+    - US_Bonds
+    - Bitcoin
+  base_monetaria: "BRL Real (descontado do IPCA)"
+  frequencia_cov: "mensal" # "mensal" (padrao, elimina assincronia B3/NYSE) ou "diaria"
+  rf_real: 0.055           # Juro real prospectivo base (CDI real ~ IPCA + 5,5% a.a.)
+
+black_litterman:
+  delta: 3.5               # Aversao ao risco de equilibrio de mercado
+  tau_1: 0.05              # Escala de incerteza das views na matriz Omega (He-Litterman)
+  tau_2: 0.05              # Escala da covariancia do prior: Sigma_0 = tau_2 * Sigma
+  omega_method: "he_litterman" # "he_litterman" ou "idzorek"
+
+  # Carteira de referencia global para investidor brasileiro (70% BRL / 30% USD)
+  # Proporcao Mag7 / (SP500_ex_Mag7 + Mag7) = 0.065 / 0.195 = 33,3% (aderente ao S&P 500 atual)
+  w_m:
+    CDI: 0.300
+    NTNB: 0.250
+    Bolsa_BR: 0.150
+    SP500_ex_Mag7: 0.130
+    Mag7: 0.065
+    US_Bonds: 0.090
+    Bitcoin: 0.015
+
+  # Views em excesso ao CDI real (valores anuais em decimal)
+  views:
+    - name: "NTNB_carrego"
+      description: "NTN-B com carrego real prospectivo de IPCA + 7,0% a.a. (+1,50% sobre CDI real)"
+      picking:
+        NTNB: 1.0
+      expected_excess_return: 0.015
+      confidence: 0.75
+
+    - name: "Mag7_vs_SP493"
+      description: "Mag7 supera S&P 500 ex-Mag7 em +2,50% a.a. em BRL real"
+      picking:
+        Mag7: 1.0
+        SP500_ex_Mag7: -1.0
+      expected_excess_return: 0.025
+      confidence: 0.50
+
+    - name: "Bolsa_BR_premio"
+      description: "Bolsa Brasil com premio de +3,00% a.a. sobre o CDI real (IPCA + 8,5% a.a.)"
+      picking:
+        Bolsa_BR: 1.0
+      expected_excess_return: 0.030
+      confidence: 0.45
+
+otimizacao:
+  long_only: true
+  upper_bounds:
+    CDI: 1.00
+    NTNB: 1.00
+    Bolsa_BR: 0.40
+    SP500_ex_Mag7: 0.50
+    Mag7: 0.25
+    US_Bonds: 0.40
+    Bitcoin: 0.10
