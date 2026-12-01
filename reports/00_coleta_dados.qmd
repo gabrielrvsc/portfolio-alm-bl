@@ -45,7 +45,7 @@ asset_palette <- c(
 )
 ```
 
-## 1. Visão Geral e Dicionário de Séries
+## Visão Geral e Dicionário de Séries
 
 Este relatório documenta toda a coleta, limpeza, harmonização de calendários e deflacionamento para **BRL Real (descontado do IPCA)** realizados pelo script `R/00_coleta_dados.R`, culminando na geração do arquivo `data/retornos_brl_real.rda`.
 
@@ -61,9 +61,9 @@ knitr::kable(
 
 ---
 
-## 2. Metodologia de Harmonização e Transformação para BRL Real
+## Metodologia de Harmonização e Transformação para BRL Real
 
-### 2.1 Grade Temporal e Tratamento de Calendários Distintos
+### Grade Temporal e Tratamento de Calendários Distintos
 Os ativos operam em calendários incompatíveis (dias úteis ANBIMA/B3, pregões NYSE, fechamento PTAX e negociação 24/7 no Bitcoin). Para unificá-los sem viés de seleção ou perda de observações:
 
 1. **Grade comum:** Todos os dias úteis de calendário (segunda a sexta-feira) desde o início da série do `BTC-USD` (`r format(diagnosticos_coleta$janela$inicio_indices, "%d/%m/%Y")`) até o último dia útil do último mês com IPCA oficial divulgado (`r format(diagnosticos_coleta$janela$fim, "%d/%m/%Y")`), evitando qualquer extrapolação artificial de inflação.
@@ -72,7 +72,7 @@ Os ativos operam em calendários incompatíveis (dias úteis ANBIMA/B3, pregões
    - No `Bitcoin` (24/7), a variação acumulada do fim de semana é integralmente absorvida na cotação da segunda-feira.
    - Essa assincronia diária é preservada na base diária e **totalmente eliminada na agregação mensal**.
 
-### 2.2 Conversão Cambial e Deflacionamento pelo IPCA
+### Conversão Cambial e Deflacionamento pelo IPCA
 Para os ativos denominados em dólar (`SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`), o retorno nominal diário em reais é obtido pela composição exata com a PTAX:
 
 $$1 + r_{i,t}^{\text{BRL nom}} = (1 + r_{i,t}^{\text{USD}})(1 + r_{\text{PTAX}, t})$$
@@ -89,9 +89,9 @@ A verificação numérica confirma que a composição dos retornos diários reai
 
 ---
 
-## 3. Auditorias de Qualidade e Construção
+## Auditorias de Qualidade e Construção
 
-### 3.1 Emenda da Série `NTNB` (SGS 12466 + Tesouro Transparente)
+### Emenda da Série `NTNB` (SGS 12466 + Tesouro Transparente)
 O índice oficial **ANBIMA IMA-B** no BCB SGS (série `12466`) foi descontinuado em **`r format(diagnosticos_coleta$auditoria_ntnb$data_emenda, "%d/%m/%Y")`**.
 
 * **Rejeição de `IMAB11.SA` (Yahoo Finance):** Na auditoria inicial, o ETF `IMAB11.SA` no Yahoo Finance apresentou falha severa de qualidade após 2022 — **75,6% dos dias úteis com retorno e volume zero** e saltos espúrios de até **+36,1% em um único dia**, distorcendo a volatilidade diária anualizada de 7,8% para 29,5%. O ticker foi descartado.
@@ -120,7 +120,7 @@ ggplot(ntnb_plot_df, aes(x = date, y = Indice, color = Serie)) +
   theme(legend.position = "top")
 ```
 
-### 3.2 Separação `Mag7` vs. `SP500_ex_Mag7` (Eliminação de Sobreposição)
+### Separação `Mag7` vs. `SP500_ex_Mag7` (Eliminação de Sobreposição)
 Para evitar dupla contagem entre o S&P 500 e as *Magnificent 7*:
 
 1. Construiu-se a cesta `Mag7` (`AAPL`, `MSFT`, `GOOGL`, `AMZN`, `NVDA`, `META`, `TSLA`) ponderada pelo *Market Cap* histórico retroagido e defasado ($v_{i, t-1}$).
@@ -164,9 +164,9 @@ print(p2)
 
 ---
 
-## 4. Análise Descritiva em BRL Real (IPCA+)
+## Análise Descritiva em BRL Real (IPCA+)
 
-### 4.1 Evolução Acumulada da Riqueza Real (Base R\$ 100)
+### Evolução Acumulada da Riqueza Real (Base R\$ 100)
 
 ```{r fig-wealth, fig.height=5.0, fig.width=9.2}
 wealth_df <- retornos_diarios |>
@@ -187,7 +187,7 @@ ggplot(wealth_df, aes(x = date, y = Riqueza_Real, color = Ativo)) +
   theme(legend.position = "bottom")
 ```
 
-### 4.2 Estatísticas Anualizadas de Retorno e Risco Real
+### Estatísticas Anualizadas de Retorno e Risco Real
 
 ```{r tbl-metrics}
 tbl_m <- diagnosticos_coleta$resumo_metricas |>
@@ -210,7 +210,7 @@ knitr::kable(
 )
 ```
 
-### 4.3 Matrizes de Correlação em BRL Real (Diária vs. Mensal)
+### Matrizes de Correlação em BRL Real (Diária vs. Mensal)
 
 A comparação abaixo ilustra um ponto metodológico central para a matriz de covariância $\Sigma_{\text{fin}}$ do **Black-Litterman**:
 
@@ -251,7 +251,7 @@ ggplot(cor_df, aes(x = Var1, y = Var2, fill = Corr)) +
 
 ---
 
-## 5. Guia do Arquivo `.rda` Gerado (`data/retornos_brl_real.rda`)
+## Guia do Arquivo `.rda` Gerado (`data/retornos_brl_real.rda`)
 
 O arquivo `data/retornos_brl_real.rda` contém 5 objetos prontos para consumo direto nos próximos módulos do Black-Litterman e ALM:
 
