@@ -251,7 +251,7 @@ ggplot(pesos_long, aes(x = Carteira, y = Peso, fill = Ativo)) +
   scale_y_continuous(labels = percent_format(accuracy = 1)) +
   scale_fill_manual(values = BBM_PALETTE) +
   labs(
-    title = "Alocação Ótima por Estratégia (Black-Litterman Puro sobre Σ_adj, Sem ALM)",
+    title = bquote("Alocação Ótima por Estratégia (Black-Litterman Puro sobre" ~ Sigma[adj] * ", Sem ALM)"),
     x = NULL, y = "Peso na Carteira (%)", fill = NULL
   ) +
   theme_minimal(base_size = 11) +
@@ -312,9 +312,9 @@ ggplot(q_df, aes(x = Q2, y = Valor, color = Ativo)) +
   scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
   scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
   labs(
-    title = "Sensibilidade à View Relativa Q₂ (Mag7 − SP500_ex_Mag7)",
-    subtitle = "Linha tracejada = Q₂ do YAML; X = ponto implícito de equilíbrio (Π, w_m)",
-    x = "Spread esperado Q₂ (Mag7 − SP500_ex_Mag7)", y = NULL, color = NULL
+    title = bquote("Sensibilidade à View Relativa" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"),
+    subtitle = bquote("Linha tracejada =" ~ Q[2] ~ "do YAML; X = ponto implícito de equilíbrio (" * Pi * "," ~ w[m] * ")"),
+    x = bquote("Spread esperado" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"), y = NULL, color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "top")
@@ -331,6 +331,9 @@ inc_df <- resultados_bl$sensibilidade_incerteza |>
          `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
   pivot_longer(-c(Confianca_c2, Ativo), names_to = "Metrica", values_to = "Valor")
 
+c2_pct <- sprintf("%.0f%%", resultados_bl$views$confidences[2] * 100)
+q2_pct <- sprintf("%+.1f%% a.a.", resultados_bl$views$Q[2] * 100)
+
 ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
   geom_line(linewidth = 1) +
   geom_point(size = 2) +
@@ -340,11 +343,10 @@ ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
   scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
   scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
   labs(
-    title = "Sensibilidade à Confiança / Incerteza (c₂) na View Mag7 − SP500_ex_Mag7",
-    subtitle = sprintf("Linha tracejada = confiança base do YAML (%.0f%%); Q₂ fixo em %+.1f%% a.a.",
-                       resultados_bl$views$confidences[2] * 100,
-                       resultados_bl$views$Q[2] * 100),
-    x = "Confiança c₂ (menor c₂ = maior incerteza em Ω)", y = NULL, color = NULL
+    title = bquote("Sensibilidade à Confiança / Incerteza (" * c[2] * ") na View Mag7 - SP500_ex_Mag7"),
+    subtitle = bquote("Linha tracejada = confiança base do YAML (" * .(c2_pct) * ");" ~ Q[2] ~ "fixo em" ~ .(q2_pct)),
+    x = bquote("Confiança" ~ c[2] ~ "(menor" ~ c[2] ~ "= maior incerteza em" ~ Omega * ")"),
+    y = NULL, color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "top")
@@ -356,10 +358,12 @@ ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
 
 ```{r fig-sens-delta, fig.height=6.0, fig.width=9.0}
 d_inv_df <- resultados_bl$sens_delta_inv |>
-  transmute(delta, Ativo, Valor = Peso_LongOnly, Painel = "A. Pesos Ótimos vs. δ do Investidor (μ_BL fixo)")
+  transmute(delta, Ativo, Valor = Peso_LongOnly,
+            Painel = "A. Pesos Ótimos vs. Aversão ao Risco do Investidor (posterior fixo)")
 
 d_mkt_df <- resultados_bl$sens_delta_mkt |>
-  transmute(delta, Ativo, Valor = Mu_BL_Excesso, Painel = "B. Retorno Posterior (Excesso) vs. δ de Equilíbrio")
+  transmute(delta, Ativo, Valor = Mu_BL_Excesso,
+            Painel = "B. Retorno Posterior (Excesso) vs. Aversão ao Risco de Equilíbrio")
 
 d_plot <- bind_rows(d_inv_df, d_mkt_df) |>
   mutate(Ativo = factor(Ativo, levels = ativos))
@@ -372,9 +376,9 @@ ggplot(d_plot, aes(x = delta, y = Valor, color = Ativo)) +
   scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
   scale_color_manual(values = BBM_PALETTE) +
   labs(
-    title = "Sensibilidade ao Parâmetro de Aversão ao Risco (δ)",
-    subtitle = "Linha tracejada = δ base do YAML (3,5)",
-    x = "Aversão ao risco (δ)", y = NULL, color = NULL
+    title = bquote("Sensibilidade ao Parâmetro de Aversão ao Risco (" * delta * ")"),
+    subtitle = bquote("Linha tracejada =" ~ delta ~ "base do YAML (" * .(sprintf("%.1f", resultados_bl$delta)) * ")"),
+    x = bquote("Aversão ao risco (" * delta * ")"), y = NULL, color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
