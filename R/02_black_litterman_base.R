@@ -286,20 +286,18 @@ run_black_litterman_base <- function(
   Omega_main <- if (omega_method == "idzorek") Omega_id else Omega_hl
   post_main  <- if (omega_method == "idzorek") post_id else post_hl
 
-  message("[3/4] Otimizando as 5 carteiras de referencia (sem ALM)...")
+  message("[3/4] Otimizando as 4 carteiras de referencia (sem ALM)...")
   w_bl_irrestrito <- solve_bl_unconstrained(post_main$mu_bl, post_main$Sigma_bl, delta, budget_constraint = TRUE)
   w_bl_longonly   <- solve_bl_qp(post_main$mu_bl, post_main$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
-  w_bl_tetos      <- solve_bl_qp(post_main$mu_bl, post_main$Sigma_bl, delta, long_only = TRUE, upper_bounds = ub)
 
   alt_name <- if (omega_method == "idzorek") "BL_HeLitterman_LongOnly" else "BL_Idzorek_LongOnly"
   post_alt <- if (omega_method == "idzorek") post_hl else post_id
   w_bl_alt <- solve_bl_qp(post_alt$mu_bl, post_alt$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
 
   carteiras_lista <- list(
-    Equilibrio_wm     = w_m,
-    BL_Irrestrito     = w_bl_irrestrito,
-    BL_LongOnly       = w_bl_longonly,
-    BL_LongOnly_Tetos = w_bl_tetos
+    Equilibrio_wm = w_m,
+    BL_Irrestrito = w_bl_irrestrito,
+    BL_LongOnly   = w_bl_longonly
   )
   carteiras_lista[[alt_name]] <- w_bl_alt
 

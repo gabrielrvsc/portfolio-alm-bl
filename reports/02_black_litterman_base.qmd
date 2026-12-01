@@ -231,13 +231,12 @@ knitr::kable(
 
 ## 3. Carteiras Ótimas de Referência (Sem ALM)
 
-Comparamos 5 carteiras sob a função objetivo média-variância $\max_w \mu^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w$ sujeita a $\sum w_i = 1$ (usando **`r resultados_bl$omega_method`** como calibração principal):
+Comparamos 4 carteiras sob a função objetivo média-variância $\max_w \mu^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w$ sujeita a $\sum w_i = 1$ (usando **`r resultados_bl$omega_method`** como calibração principal):
 
 1. **`Equilibrio_wm`**: carteira neutra `Risk Parity + CDS`.
 2. **`BL_Irrestrito`**: solução fechada analítica via multiplicador de Lagrange (permite posições vendidas).
 3. **`BL_LongOnly`**: otimização quadrática via `quadprog::solve.QP` com $w_i \ge 0$.
-4. **`BL_LongOnly_Tetos`**: `quadprog` *long-only* + tetos máximos de concentração do YAML.
-5. **`r if (identical(resultados_bl$omega_method, "idzorek")) "\x60BL_HeLitterman_LongOnly\x60" else "\x60BL_Idzorek_LongOnly\x60"`**: `quadprog` *long-only* pelo método alternativo de $\Omega$ para comparação direta.
+4. **`r if (identical(resultados_bl$omega_method, "idzorek")) "\x60BL_HeLitterman_LongOnly\x60" else "\x60BL_Idzorek_LongOnly\x60"`**: `quadprog` *long-only* pelo método alternativo de $\Omega$ para comparação direta.
 
 ```{r fig-pesos-carteiras, fig.height=4.6, fig.width=9.2}
 pesos_long <- resultados_bl$pesos_df |>
