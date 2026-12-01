@@ -37,6 +37,13 @@ utils_path <- if (file.exists("R/00_utils.R")) "R/00_utils.R" else "../R/00_util
 source(utils_path)
 
 ativos <- resultados_bl$ativos
+bm_label <- if (resultados_bl$benchmark_method == "risk_parity") {
+  "Risk Parity (Equal Risk Contribution — ERC)"
+} else {
+  sprintf("Split Brasil / Exterior (%s BRL / %s USD)",
+          percent(resultados_bl$peso_brl_cfg, 1),
+          percent(1 - resultados_bl$peso_brl_cfg, 1))
+}
 ```
 
 ## 1. Premissas e Benchmark de Equilíbrio em BRL Real
@@ -44,18 +51,22 @@ ativos <- resultados_bl$ativos
 Nesta etapa implementamos o **Black-Litterman Puro** (ainda sem Capital Humano $H_0$ nem Passivo de Consumo $L_0$) sobre a matriz de covariância anualizada **`r resultados_bl$frequencia_cov`** em **BRL Real (descontado do IPCA)**, estimada a partir da base `data/retornos_brl_real.rda` (`2014-10` a `2026-10`).
 
 ### Parâmetros Gerais
+* **Método de benchmark inicial ($w_m$) ativo:** **`r bm_label`** *(o código suporta tanto `risk_parity` quanto `brl_usd_split` parametrizado por `peso_brl`)*.
 * **Taxa livre de risco real prospectiva (`rf_real`):** **`r percent(resultados_bl$rf_real, accuracy = 0.01)` a.a.** (CDI real esperado acima do IPCA).
 * **Aversão ao risco de equilíbrio ($\delta$):** **`r resultados_bl$delta`**.
 * **Escalas de incerteza ($\tau_1, \tau_2$):** $\tau_1 =$ **`r resultados_bl$tau_1`** (escala de $\Omega$ em He-Litterman) e $\tau_2 =$ **`r resultados_bl$tau_2`** (variância do *prior*: $\Sigma_0 = \tau_2 \Sigma$).
 * **Método principal de $\Omega$ selecionado no YAML:** **`r resultados_bl$omega_method`** (comparado lado a lado com o método de **Idzorek**).
 
-### Por que a matriz de covariância mensal em BRL Real muda a intuição?
-Como todos os ativos em dólar (`SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`) foram convertidos via PTAX antes do cálculo de $\Sigma$, os ativos americanos carregam correlação negativa com os ativos domésticos brasileiros (`NTNB` e `Bolsa_BR`). Por isso, ativos globais oferecem *hedge* cambial natural dentro da própria $\Sigma_{\text{fin}}$, exigindo prêmios implícitos moderados no benchmark 70% BRL / 30% USD ($w_m$).
+### Por que usar Risk Parity (ERC) como ponto de partida neutro?
+Como todos os ativos em dólar (`SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`) foram convertidos via PTAX antes do cálculo de $\Sigma$, o bloco internacional apresenta correlação negativa com `NTNB` e `Bolsa_BR`. Sob um benchmark arbitrariamente muito dolarizado, ativos locais podem exibir prêmio implícito negativo apenas por efeito cambial.
+
+Já o **Risk Parity (ERC)** deriva $w_m$ diretamente de $\Sigma$ de modo que cada um dos $n = 7$ ativos contribua com exatamente $\frac{1}{7} \approx 14{,}29\%$ da variância total do portfólio. Pela condição de primeira ordem $\Pi_i = \delta (\Sigma w_m)_i = \frac{\delta \sigma_p^2}{n w_i}$, todos os prêmios implícitos de equilíbrio são **estritamente positivos** e livres de escolha subjetiva de pesos iniciais.
 
 ```{r tbl-premissas-wm}
 df_wm <- data.frame(
   Ativo            = ativos,
   Peso_Equilibrio  = percent(as.numeric(resultados_bl$w_m), accuracy = 0.1),
+  Contrib_Risco    = percent(as.numeric(resultados_bl$risk_contributions_wm), accuracy = 0.1),
   Vol_Amostral_aa  = percent(sqrt(diag(resultados_bl$Sigma)), accuracy = 0.01),
   Pi_Excesso_aa    = percent(as.numeric(resultados_bl$Pi), accuracy = 0.01),
   Pi_Total_Real_aa = percent(resultados_bl$rf_real + as.numeric(resultados_bl$Pi), accuracy = 0.01),
@@ -63,9 +74,28 @@ df_wm <- data.frame(
 )
 knitr::kable(
   df_wm,
-  col.names = c("Ativo", "Peso Benchmark (w_m)", "Vol Amostral (a.a.)", "Prêmio Implícito (Π)", "Retorno Real Implícito (IPCA+)"),
-  align = c("l", "r", "r", "r", "r"),
-  caption = "Carteira de referência de equilíbrio (w_m) e retornos implícitos via engenharia reversa (Π = δ Σ w_m)."
+  col.names = c("Ativo", "Peso Benchmark (w_m)", "Contrib. Risco", "Vol Amostral (a.a.)", "Prêmio Implícito (Π)", "Retorno Real Implícito (IPCA+)"),
+  align = c("l", "r", "r", "r", "r", "r"),
+  caption = paste0("Benchmark ativo (", bm_label, ") e retornos implícitos (Π = δ Σ w_m).")
+)
+```
+
+```{r tbl-comp-benchmarks}
+df_comp <- resultados_bl$benchmarks_comparacao |>
+  transmute(
+    Ativo,
+    `Peso ERC`       = percent(Peso_RiskParity, 0.1),
+    `RC ERC`         = percent(RC_RiskParity, 0.1),
+    `Π ERC`          = percent(Pi_RiskParity, 0.01),
+    `Peso Split`     = percent(Peso_Split_BRL_USD, 0.1),
+    `RC Split`       = percent(RC_Split_BRL_USD, 0.1),
+    `Π Split`        = percent(Pi_Split_BRL_USD, 0.01)
+  )
+knitr::kable(
+  df_comp,
+  align = c("l", rep("r", 6)),
+  caption = sprintf("Comparação entre os dois pontos de partida suportados: Risk Parity (ERC) vs. Split BRL/USD (%.0f%%/%.0f%%).",
+                    resultados_bl$peso_brl_cfg * 100, (1 - resultados_bl$peso_brl_cfg) * 100)
 )
 ```
 
@@ -310,6 +340,7 @@ ggplot(d_plot, aes(x = delta, y = Valor, color = Ativo)) +
 Todas as invariantes matemáticas foram verificadas automaticamente em `R/02_black_litterman_base.R`:
 
 * **Equivalência entre forma de precisão e forma de Kalman/Woodbury:** diferença máxima absoluta = **`r formatC(resultados_bl$validacoes$max_diff_prec_vs_woodbury, format = "e", digits = 2)`**.
+* **Paridade de risco exata (`Risk Parity ERC`):** erro máximo em $|RC_i - 1/7|$ = **`r formatC(resultados_bl$validacoes$max_err_erc, format = "e", digits = 2)`**.
 * **Reversão exata de $w_m$ sem *views* (analítico):** erro máximo = **`r formatC(resultados_bl$validacoes$erro_reversao_wm_irrestrito, format = "e", digits = 2)`**.
 * **Reversão exata de $w_m$ sem *views* (`quadprog`):** erro máximo = **`r formatC(resultados_bl$validacoes$erro_reversao_wm_qp, format = "e", digits = 2)`**.
 

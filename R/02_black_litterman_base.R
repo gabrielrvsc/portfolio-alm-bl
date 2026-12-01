@@ -164,9 +164,11 @@ solve_bl_qp <- function(mu, Sigma, delta, long_only = TRUE, upper_bounds = NULL)
 
 #' Executa o modulo completo Black-Litterman Puro e salva os resultados em .rda.
 run_black_litterman_base <- function(
-    config_path = "config/assumptions.yaml",
-    data_path   = "data/retornos_brl_real.rda",
-    output_path = "data/resultados_bl_base.rda"
+    config_path      = "config/assumptions.yaml",
+    data_path        = "data/retornos_brl_real.rda",
+    output_path      = "data/resultados_bl_base.rda",
+    benchmark_method = NULL,
+    peso_brl         = NULL
 ) {
   if (!file.exists(data_path)) {
     stop(sprintf("Base historica nao encontrada: %s. Execute R/00_coleta_dados.R antes.", data_path))
@@ -192,10 +194,37 @@ run_black_litterman_base <- function(
   delta  <- as.numeric(bl_cfg$delta)
   tau_1  <- as.numeric(bl_cfg$tau_1)
   tau_2  <- as.numeric(bl_cfg$tau_2)
-  w_m    <- bl_cfg$w_m_vec[ativos]
   ub     <- cfg$otimizacao$upper_bounds_vec[ativos]
 
-  message("[1/4] Calculando retornos de equilibrio (Pi) e validando reversao exata de w_m...")
+  bm_method_eff <- benchmark_method %||% bl_cfg$benchmark$method
+  peso_brl_eff  <- if (is.null(peso_brl)) bl_cfg$benchmark$peso_brl else as.numeric(peso_brl)
+
+  # Calcula benchmark ativo e tambem ambos os metodos para comparacao didatica
+  w_m_rp    <- build_benchmark_weights(Sigma, cfg, method = "risk_parity")
+  w_m_split <- build_benchmark_weights(Sigma, cfg, method = "brl_usd_split", peso_brl = peso_brl_eff)
+  w_m       <- build_benchmark_weights(Sigma, cfg, method = bm_method_eff, peso_brl = peso_brl_eff)
+
+  rc_rp     <- compute_risk_contributions(w_m_rp, Sigma)
+  rc_split  <- compute_risk_contributions(w_m_split, Sigma)
+  rc_wm     <- compute_risk_contributions(w_m, Sigma)
+  max_err_erc <- max(abs(rc_rp - (1 / length(ativos))))
+  stopifnot(max_err_erc < 1e-6)
+
+  Pi_rp    <- compute_equilibrium_returns(Sigma, w_m_rp, delta)
+  Pi_split <- compute_equilibrium_returns(Sigma, w_m_split, delta)
+
+  benchmarks_comparacao <- data.frame(
+    Ativo               = ativos,
+    Peso_RiskParity     = as.numeric(w_m_rp),
+    RC_RiskParity       = as.numeric(rc_rp),
+    Pi_RiskParity       = as.numeric(Pi_rp),
+    Peso_Split_BRL_USD  = as.numeric(w_m_split),
+    RC_Split_BRL_USD    = as.numeric(rc_split),
+    Pi_Split_BRL_USD    = as.numeric(Pi_split),
+    stringsAsFactors    = FALSE
+  )
+
+  message(sprintf("[1/4] Calculando retornos de equilibrio (Pi | benchmark = %s) e validando reversao exata...", bm_method_eff))
   Pi <- compute_equilibrium_returns(Sigma, w_m, delta)
 
   # Validacao rigorosa: sem views, otimizacao com Sigma e mu = Pi deve recuperar w_m
@@ -349,35 +378,40 @@ run_black_litterman_base <- function(
   }))
 
   resultados_bl <- list(
-    config             = cfg,
-    ativos             = ativos,
-    rf_real            = rf_real,
-    frequencia_cov     = freq_cov,
-    delta              = delta,
-    tau_1              = tau_1,
-    tau_2              = tau_2,
-    omega_method       = omega_method,
-    w_m                = w_m,
-    Sigma              = Sigma,
-    Pi                 = Pi,
-    views              = views,
-    Omega_hl           = Omega_hl,
-    Omega_id           = Omega_id,
-    post_hl            = post_hl,
-    post_id            = post_id,
-    post_main          = post_main,
-    carteiras          = carteiras_lista,
-    pesos_df           = pesos_df,
-    metricas_df        = metricas_df,
-    tabela_retornos    = tabela_retornos,
-    sensibilidade_Q    = sensibilidade_Q,
-    sensibilidade_tau  = sensibilidade_tau,
-    sens_delta_inv     = sens_delta_inv,
-    sens_delta_mkt     = sens_delta_mkt,
+    config                 = cfg,
+    ativos                 = ativos,
+    rf_real                = rf_real,
+    frequencia_cov         = freq_cov,
+    benchmark_method       = bm_method_eff,
+    peso_brl_cfg           = peso_brl_eff,
+    delta                  = delta,
+    tau_1                  = tau_1,
+    tau_2                  = tau_2,
+    omega_method           = omega_method,
+    w_m                    = w_m,
+    risk_contributions_wm  = rc_wm,
+    benchmarks_comparacao  = benchmarks_comparacao,
+    Sigma                  = Sigma,
+    Pi                     = Pi,
+    views                  = views,
+    Omega_hl               = Omega_hl,
+    Omega_id               = Omega_id,
+    post_hl                = post_hl,
+    post_id                = post_id,
+    post_main              = post_main,
+    carteiras              = carteiras_lista,
+    pesos_df               = pesos_df,
+    metricas_df            = metricas_df,
+    tabela_retornos        = tabela_retornos,
+    sensibilidade_Q        = sensibilidade_Q,
+    sensibilidade_tau      = sensibilidade_tau,
+    sens_delta_inv         = sens_delta_inv,
+    sens_delta_mkt         = sens_delta_mkt,
     validacoes = list(
       erro_reversao_wm_irrestrito = err_uncon,
       erro_reversao_wm_qp         = err_qp,
-      max_diff_prec_vs_woodbury   = post_main$max_diff_prec_vs_woodbury
+      max_diff_prec_vs_woodbury   = post_main$max_diff_prec_vs_woodbury,
+      max_err_erc                 = max_err_erc
     )
   )
 

@@ -69,12 +69,26 @@ load_assumptions <- function(path = "config/assumptions.yaml") {
     stop("Configuracao 'universo$ativos' deve conter pelo menos 2 ativos.")
   }
 
-  w_m <- unlist(cfg$black_litterman$w_m)
-  if (!setequal(names(w_m), ativos)) {
-    stop("Nomes em 'black_litterman$w_m' devem coincidir exatamente com 'universo$ativos'.")
+  bm <- cfg$black_litterman$benchmark
+  if (is.null(bm) || is.null(bm$method)) {
+    stop("Configuracao 'black_litterman$benchmark' deve estar definida.")
   }
-  w_m <- w_m[ativos]
-  validate_weights_sum(w_m, name = "w_m")
+  if (!bm$method %in% c("risk_parity", "brl_usd_split")) {
+    stop("benchmark$method deve ser 'risk_parity' ou 'brl_usd_split'.")
+  }
+  peso_brl <- as.numeric(bm$peso_brl %||% 0.70)
+  if (!is.finite(peso_brl) || peso_brl < 0 || peso_brl > 1) {
+    stop("benchmark$peso_brl deve estar entre 0 e 1.")
+  }
+  p_brl <- unlist(bm$pesos_intra_brl)
+  p_usd <- unlist(bm$pesos_intra_usd)
+  if (length(intersect(names(p_brl), names(p_usd))) > 0L ||
+      !setequal(c(names(p_brl), names(p_usd)), ativos)) {
+    stop("pesos_intra_brl e pesos_intra_usd devem formar uma particao exata de 'universo$ativos'.")
+  }
+  if (sum(p_brl) <= 0 || sum(p_usd) <= 0 || any(c(p_brl, p_usd) < 0)) {
+    stop("Pesos intra-bloco devem ser nao-negativos e positivos na soma de cada bloco.")
+  }
 
   if (!is.null(cfg$otimizacao$upper_bounds)) {
     ub <- unlist(cfg$otimizacao$upper_bounds)
@@ -89,8 +103,99 @@ load_assumptions <- function(path = "config/assumptions.yaml") {
   }
 
   cfg$universo$ativos_vec <- ativos
-  cfg$black_litterman$w_m_vec <- w_m
+  cfg$black_litterman$benchmark$peso_brl <- peso_brl
+  cfg$black_litterman$benchmark$pesos_intra_brl_vec <- p_brl
+  cfg$black_litterman$benchmark$pesos_intra_usd_vec <- p_usd
   cfg
+}
+
+#' Calcula contribuicao percentual de cada ativo ao risco total do portfolio.
+#' RC_i = w_i * (Sigma %*% w)_i / (w^T %*% Sigma %*% w)
+compute_risk_contributions <- function(w, Sigma) {
+  Sigma <- validate_psd_matrix(Sigma, "Sigma")
+  w <- as.numeric(w)
+  sigma_w <- as.numeric(Sigma %*% w)
+  port_var <- sum(w * sigma_w)
+  if (port_var <= 0) stop("Variancia do portfolio nao positiva ao calcular contribuicao de risco.")
+  rc <- (w * sigma_w) / port_var
+  names(rc) <- colnames(Sigma)
+  rc
+}
+
+#' Calcula pesos de Paridade de Risco (Equal Risk Contribution - ERC) via
+#' formulacao estritamente convexa de Spinu (2013):
+#' min_x 0.5 * exp(x)' Sigma exp(x) - (1/n) * sum(x)
+compute_risk_parity_weights <- function(Sigma, tol = 1e-6) {
+  Sigma <- validate_psd_matrix(Sigma, "Sigma")
+  n <- ncol(Sigma)
+  fn <- function(x) {
+    y <- exp(x)
+    0.5 * as.numeric(crossprod(y, Sigma %*% y)) - mean(x)
+  }
+  gr <- function(x) {
+    y <- exp(x)
+    as.numeric(Sigma %*% y) * y - (1 / n)
+  }
+  opt <- stats::optim(
+    par     = rep(0, n),
+    fn      = fn,
+    gr      = gr,
+    method  = "BFGS",
+    control = list(reltol = 1e-14, maxit = 1000L)
+  )
+  if (opt$convergence != 0L) {
+    stop(sprintf("Otimizador ERC nao convergiu (codigo %d).", opt$convergence))
+  }
+  w <- exp(opt$par)
+  w <- w / sum(w)
+  names(w) <- colnames(Sigma)
+  validate_weights_sum(w, "risk_parity")
+
+  rc <- compute_risk_contributions(w, Sigma)
+  max_err <- max(abs(rc - (1 / n)))
+  if (max_err > tol) {
+    stop(sprintf("Erro na paridade de risco (max |RC - 1/n| = %.3e).", max_err))
+  }
+  w
+}
+
+#' Calcula pesos de benchmark por split Brasil / Exterior parametrizado por peso_brl.
+compute_brl_usd_split_weights <- function(
+    peso_brl = 0.70,
+    pesos_intra_brl,
+    pesos_intra_usd,
+    asset_names
+) {
+  if (!is.finite(peso_brl) || peso_brl < 0 || peso_brl > 1) {
+    stop("peso_brl deve estar entre 0 e 1.")
+  }
+  w_brl <- peso_brl * (pesos_intra_brl / sum(pesos_intra_brl))
+  w_usd <- (1 - peso_brl) * (pesos_intra_usd / sum(pesos_intra_usd))
+  w <- c(w_brl, w_usd)[asset_names]
+  names(w) <- asset_names
+  validate_weights_sum(w, "brl_usd_split")
+  w
+}
+
+#' Constroi o vetor de pesos benchmark w_m conforme metodo e parametro peso_brl.
+build_benchmark_weights <- function(Sigma, cfg, method = NULL, peso_brl = NULL) {
+  bm <- cfg$black_litterman$benchmark
+  ativos <- cfg$universo$ativos_vec
+  m <- method %||% bm$method
+  p_brl_arg <- if (is.null(peso_brl)) bm$peso_brl else as.numeric(peso_brl)
+
+  if (m == "risk_parity") {
+    return(compute_risk_parity_weights(Sigma))
+  }
+  if (m == "brl_usd_split") {
+    return(compute_brl_usd_split_weights(
+      peso_brl        = p_brl_arg,
+      pesos_intra_brl = bm$pesos_intra_brl_vec,
+      pesos_intra_usd = bm$pesos_intra_usd_vec,
+      asset_names     = ativos
+    ))
+  }
+  stop(sprintf("Metodo de benchmark desconhecido: '%s'. Use 'risk_parity' ou 'brl_usd_split'.", m))
 }
 
 #' Constroi matriz P (k x n), vetor Q (k) e confidences (k) a partir das views do YAML.

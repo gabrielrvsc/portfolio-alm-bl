@@ -23,16 +23,21 @@ black_litterman:
   tau_2: 0.05              # Escala da covariancia do prior: Sigma_0 = tau_2 * Sigma
   omega_method: "he_litterman" # "he_litterman" ou "idzorek"
 
-  # Carteira de referencia global para investidor brasileiro (70% BRL / 30% USD)
-  # Proporcao Mag7 / (SP500_ex_Mag7 + Mag7) = 0.065 / 0.195 = 33,3% (aderente ao S&P 500 atual)
-  w_m:
-    CDI: 0.300
-    NTNB: 0.250
-    Bolsa_BR: 0.150
-    SP500_ex_Mag7: 0.130
-    Mag7: 0.065
-    US_Bonds: 0.090
-    Bitcoin: 0.015
+  # Benchmark de equilibrio inicial (w_m):
+  # - "risk_parity": Equal Risk Contribution (ERC) neutro a partir de Sigma
+  # - "brl_usd_split": blocos Brasil/Exterior parametrizados por peso_brl
+  benchmark:
+    method: "risk_parity"
+    peso_brl: 0.70          # Usado em "brl_usd_split" (peso_usd = 1 - peso_brl)
+    pesos_intra_brl:
+      CDI: 30.0
+      NTNB: 25.0
+      Bolsa_BR: 15.0
+    pesos_intra_usd:
+      SP500_ex_Mag7: 13.0
+      Mag7: 6.5             # Proporcao Mag7 / (SP500_ex_Mag7 + Mag7) = 33,3%
+      US_Bonds: 9.0
+      Bitcoin: 1.5
 
   # Views em excesso ao CDI real (valores anuais em decimal)
   views:
