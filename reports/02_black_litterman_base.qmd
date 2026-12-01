@@ -1,6 +1,6 @@
 ---
 title: "Modelo Black-Litterman Puro em BRL Real (Sem ALM)"
-subtitle: "Etapa 2 — Equilíbrio de Mercado, Views, Posterior Bayesiano e Sensibilidades"
+subtitle: "Etapa 2 — Risk Parity com Fator Soberano (CDS), Views, Posterior e Sensibilidades"
 author: "Projeto portfolio-alm-bl"
 date: today
 lang: pt-BR
@@ -37,8 +37,11 @@ utils_path <- if (file.exists("R/00_utils.R")) "R/00_utils.R" else "../R/00_util
 source(utils_path)
 
 ativos <- resultados_bl$ativos
-bm_label <- if (resultados_bl$benchmark_method == "risk_parity") {
-  "Risk Parity (Equal Risk Contribution — ERC)"
+sov    <- resultados_bl$sovereign_risk
+bm_label <- if (resultados_bl$benchmark_method == "risk_parity" && isTRUE(sov$ativo)) {
+  "Risk Parity + Fator Soberano Brasil (CDS)"
+} else if (resultados_bl$benchmark_method == "risk_parity") {
+  "Risk Parity Puro (Σ histórica)"
 } else {
   sprintf("Split Brasil / Exterior (%s BRL / %s USD)",
           percent(resultados_bl$peso_brl_cfg, 1),
@@ -46,58 +49,82 @@ bm_label <- if (resultados_bl$benchmark_method == "risk_parity") {
 }
 ```
 
-## 1. Premissas e Benchmark de Equilíbrio em BRL Real
+## 1. Premissas, Fator Soberano e Escolha do Benchmark Neutro
 
-Nesta etapa implementamos o **Black-Litterman Puro** (ainda sem Capital Humano $H_0$ nem Passivo de Consumo $L_0$) sobre a matriz de covariância anualizada **`r resultados_bl$frequencia_cov`** em **BRL Real (descontado do IPCA)**, estimada a partir da base `data/retornos_brl_real.rda` (`2014-10` a `2026-10`).
+Nesta etapa implementamos o **Black-Litterman Puro** (ainda sem Capital Humano $H_0$ nem Passivo de Consumo $L_0$) sobre a matriz de covariância anualizada **`r resultados_bl$frequencia_cov`** em **BRL Real (descontado do IPCA)**, estimada a partir de `data/retornos_brl_real.rda` (`2014-10` a `2026-10`).
 
 ### Parâmetros Gerais
-* **Método de benchmark inicial ($w_m$) ativo:** **`r bm_label`** *(o código suporta tanto `risk_parity` quanto `brl_usd_split` parametrizado por `peso_brl`)*.
+* **Abordagem de benchmark ativa:** **`r bm_label`**.
 * **Taxa livre de risco real prospectiva (`rf_real`):** **`r percent(resultados_bl$rf_real, accuracy = 0.01)` a.a.** (CDI real esperado acima do IPCA).
 * **Aversão ao risco de equilíbrio ($\delta$):** **`r resultados_bl$delta`**.
 * **Escalas de incerteza ($\tau_1, \tau_2$):** $\tau_1 =$ **`r resultados_bl$tau_1`** (escala de $\Omega$ em He-Litterman) e $\tau_2 =$ **`r resultados_bl$tau_2`** (variância do *prior*: $\Sigma_0 = \tau_2 \Sigma$).
 * **Método principal de $\Omega$ selecionado no YAML:** **`r resultados_bl$omega_method`** (comparado lado a lado com o método de **Idzorek**).
 
-### Por que usar Risk Parity (ERC) como ponto de partida neutro?
-Como todos os ativos em dólar (`SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`) foram convertidos via PTAX antes do cálculo de $\Sigma$, o bloco internacional apresenta correlação negativa com `NTNB` e `Bolsa_BR`. Sob um benchmark arbitrariamente muito dolarizado, ativos locais podem exibir prêmio implícito negativo apenas por efeito cambial.
+### 1.1 Calibração do Risco Soberano Brasil via CDS (`risco_soberano_br`)
+Em uma janela histórica recente sem evento extremo de crédito doméstico (`2014–2026`), a matriz de covariância amostral $\Sigma_{\text{hist}}$ subestima o risco de cauda soberano e atribui ao `CDI` real volatilidade quase nula (`1,81% a.a.`). Para corrigir esse *Peso Problem* de forma transparente e opcional (chave `risco_soberano_br$ativo` no YAML), adicionamos um fator latente soberano calibrado pelo *spread* observável do **CDS Brasil 5 anos**:
 
-Já o **Risk Parity (ERC)** deriva $w_m$ diretamente de $\Sigma$ de modo que cada um dos $n = 7$ ativos contribua com exatamente $\frac{1}{7} \approx 14{,}29\%$ da variância total do portfólio. Pela condição de primeira ordem $\Pi_i = \delta (\Sigma w_m)_i = \frac{\delta \sigma_p^2}{n w_i}$, todos os prêmios implícitos de equilíbrio são **estritamente positivos** e livres de escolha subjetiva de pesos iniciais.
+$$\sigma_{\text{sov}} = \sqrt{\kappa_{\text{físico}} \cdot s_{\text{CDS}} \cdot \text{LGD}_{\text{local}}} = \sqrt{`r sprintf("%.2f", sov$kappa_fisico)` \times `r sprintf("%.4f", sov$cds_5y_bps / 10000)` \times `r sprintf("%.2f", sov$lgd_local)`} = \mathbf{`r percent(sov$sigma_sov, accuracy = 0.01)`\text{ a.a.}}$$
+
+$$\Sigma_{\text{adj}} = \Sigma_{\text{hist}} + \sigma_{\text{sov}}^2 \, \ell \ell^\top, \qquad \ell = (`r paste(sprintf("%.1f", sov$cargas), collapse = ", ")`)$$
+
+Esse ajuste eleva a volatilidade efetiva de `CDI` (`1,81%` $\to$ `4,83%`) e `NTNB` (`6,83%` $\to$ `8,16%`) de maneira correlacionada ao emissor Brasil, preservando a volatilidade dos ativos globais e mantendo o numerário 100% em **BRL Real** para não haver dupla contagem quando inserirmos a dolarização do consumo no ALM.
+
+### 1.2 Comparação das Três Candidatas de Peso Benchmark ($w_m$)
+Antes de adotarmos o ponto de partida definitivo, comparamos objetivamente as três candidatas implementadas no motor:
+
+```{r tbl-candidatas-bm}
+cand <- resultados_bl$candidatos_benchmark
+brl_mask <- cand$Ativo %in% c("CDI", "NTNB", "Bolsa_BR")
+usd_mask <- !brl_mask
+
+totais_cand <- data.frame(
+  Ativo            = c("Total Brasil", "Total Exterior"),
+  Split_BRL_USD    = c(sum(cand$Split_BRL_USD[brl_mask]),    sum(cand$Split_BRL_USD[usd_mask])),
+  Risk_Parity_Puro = c(sum(cand$Risk_Parity_Puro[brl_mask]), sum(cand$Risk_Parity_Puro[usd_mask])),
+  Risk_Parity_CDS  = c(sum(cand$Risk_Parity_CDS[brl_mask]),  sum(cand$Risk_Parity_CDS[usd_mask])),
+  row.names        = NULL,
+  stringsAsFactors = FALSE
+)
+
+tbl_cand <- bind_rows(cand, totais_cand) |>
+  mutate(across(-Ativo, ~ percent(.x, accuracy = 0.1)))
+
+knitr::kable(
+  tbl_cand,
+  row.names = FALSE,
+  col.names = c("Ativo / Bloco", "Split BRL/USD (70/30)", "Risk Parity Puro (Σ hist.)", "Risk Parity + CDS (Escolhido)"),
+  align = c("l", "r", "r", "r"),
+  caption = "Pesos candidatos de benchmark inicial (w_m) antes da aplicação das views."
+)
+```
+
+**Por que seguimos com `Risk Parity + CDS`?**
+1. **Dispensa escolha arbitrária de proporção Brasil/Exterior:** ao contrário do `Split 70/30`, os pesos derivam diretamente de $\Sigma_{\text{adj}}$ pela condição de contribuição igualitária ao risco ($RC_i = 1/7 \approx 14{,}3\%$).
+2. **Corrige o viés pró-`CDI` do `Risk Parity Puro`:** sem o fator soberano, a baixa volatilidade histórica do `CDI` empurra **`r percent(cand$Risk_Parity_Puro[cand$Ativo == "CDI"], 0.1)`** da carteira inicial para `CDI` (`82,0%` em Brasil). Com o fator CDS (`4,47% a.a.`), o equilíbrio neutro desloca-se organicamente para **`r percent(totais_cand$Risk_Parity_CDS[1], 0.1)` Brasil / `r percent(totais_cand$Risk_Parity_CDS[2], 0.1)` Exterior**, garantindo prêmios implícitos $\Pi_i > 0$ bem distribuídos.
+
+### 1.3 Benchmark Escolhido e Retornos Implícitos ($\Pi = \delta \Sigma_{\text{adj}} w_m$)
 
 ```{r tbl-premissas-wm}
 df_wm <- data.frame(
   Ativo            = ativos,
-  Peso_Equilibrio  = percent(as.numeric(resultados_bl$w_m), accuracy = 0.1),
-  Contrib_Risco    = percent(as.numeric(resultados_bl$risk_contributions_wm), accuracy = 0.1),
-  Vol_Amostral_aa  = percent(sqrt(diag(resultados_bl$Sigma)), accuracy = 0.01),
-  Pi_Excesso_aa    = percent(as.numeric(resultados_bl$Pi), accuracy = 0.01),
-  Pi_Total_Real_aa = percent(resultados_bl$rf_real + as.numeric(resultados_bl$Pi), accuracy = 0.01),
+  Peso_Equilibrio  = percent(unname(as.numeric(resultados_bl$w_m)), accuracy = 0.1),
+  Contrib_Risco    = percent(unname(as.numeric(resultados_bl$risk_contributions_wm)), accuracy = 0.1),
+  Vol_Efetiva_aa   = percent(unname(sqrt(diag(resultados_bl$Sigma))), accuracy = 0.01),
+  Pi_Excesso_aa    = percent(unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
+  Pi_Total_Real_aa = percent(resultados_bl$rf_real + unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
+  row.names        = NULL,
   stringsAsFactors = FALSE
 )
 knitr::kable(
   df_wm,
-  col.names = c("Ativo", "Peso Benchmark (w_m)", "Contrib. Risco", "Vol Amostral (a.a.)", "Prêmio Implícito (Π)", "Retorno Real Implícito (IPCA+)"),
+  row.names = FALSE,
+  col.names = c("Ativo", "Peso Benchmark (w_m)", "Contrib. Risco", "Vol Efetiva (Σ_adj)", "Prêmio Implícito (Π)", "Retorno Real Implícito (IPCA+)"),
   align = c("l", "r", "r", "r", "r", "r"),
-  caption = paste0("Benchmark ativo (", bm_label, ") e retornos implícitos (Π = δ Σ w_m).")
+  caption = "Equilíbrio ativo (Risk Parity + CDS) sobre Σ_adj e retornos implícitos em excesso ao CDI real base."
 )
 ```
 
-```{r tbl-comp-benchmarks}
-df_comp <- resultados_bl$benchmarks_comparacao |>
-  transmute(
-    Ativo,
-    `Peso ERC`       = percent(Peso_RiskParity, 0.1),
-    `RC ERC`         = percent(RC_RiskParity, 0.1),
-    `Π ERC`          = percent(Pi_RiskParity, 0.01),
-    `Peso Split`     = percent(Peso_Split_BRL_USD, 0.1),
-    `RC Split`       = percent(RC_Split_BRL_USD, 0.1),
-    `Π Split`        = percent(Pi_Split_BRL_USD, 0.01)
-  )
-knitr::kable(
-  df_comp,
-  align = c("l", rep("r", 6)),
-  caption = sprintf("Comparação entre os dois pontos de partida suportados: Risk Parity (ERC) vs. Split BRL/USD (%.0f%%/%.0f%%).",
-                    resultados_bl$peso_brl_cfg * 100, (1 - resultados_bl$peso_brl_cfg) * 100)
-)
-```
+*(Nota: o prêmio implícito positivo de **`r percent(resultados_bl$Pi["CDI"], 0.01)`** no `CDI` reflete justamente a compensação exigida pelo risco soberano/inflacionário doméstico incorporado em $\Sigma_{\text{adj}}$.)*
 
 ---
 
@@ -114,21 +141,23 @@ df_views <- data.frame(
   Descricao        = v_obj$descriptions,
   Q_Excesso        = percent(v_obj$Q, accuracy = 0.01),
   Confianca_Idz    = percent(v_obj$confidences, accuracy = 1),
-  Desvio_Omega_HL  = percent(sqrt(diag(resultados_bl$Omega_hl)), accuracy = 0.01),
-  Desvio_Omega_Idz = percent(sqrt(diag(resultados_bl$Omega_id)), accuracy = 0.01),
+  Desvio_Omega_HL  = percent(unname(sqrt(diag(resultados_bl$Omega_hl))), accuracy = 0.01),
+  Desvio_Omega_Idz = percent(unname(sqrt(diag(resultados_bl$Omega_id))), accuracy = 0.01),
+  row.names        = NULL,
   stringsAsFactors = FALSE
 )
 knitr::kable(
   df_views,
+  row.names = FALSE,
   col.names = c("View", "Descrição", "Q (Excesso)", "Confiança (Idzorek)", "σ(Ω) He-Litterman", "σ(Ω) Idzorek"),
   align = c("l", "l", "r", "r", "r", "r"),
-  caption = "Views configuradas e desvios-padrão implícitos de incerteza em Ω."
+  caption = "Views configuradas e desvios-padrão implícitos de incerteza em Ω (calculados sobre Σ_adj)."
 )
 ```
 
 ### 2.2 Comparação: Equilíbrio ($\Pi$) vs. Posterior ($\mu_{\text{BL}}$)
 
-Na atualização bayesiana:
+Na atualização bayesiana sobre $\Sigma_{\text{adj}}$:
 $$\mu_{\text{BL}} = \left[ (\tau_2 \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1} \left[ (\tau_2 \Sigma)^{-1}\Pi + P^\top \Omega^{-1} Q \right] = \Pi + \tau_2 \Sigma P^\top (\tau_2 P \Sigma P^\top + \Omega)^{-1}(Q - P\Pi)$$
 $$\Sigma_{\text{BL}} = \Sigma + \left[ (\tau_2 \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1}$$
 
@@ -155,7 +184,7 @@ ggplot(ret_plot_df, aes(x = Ativo, y = Retorno_Real, fill = Modelo)) +
   scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
   scale_fill_manual(values = c("#8594bc", "#003b77", "#308155")) +
   labs(
-    title = "Retornos Reais Esperados (IPCA+ a.a.): Equilíbrio vs. Black-Litterman",
+    title = "Retornos Reais Esperados (IPCA+ a.a.): Equilíbrio (Risk Parity + CDS) vs. Black-Litterman",
     x = NULL, y = "Retorno Real Esperado (a.a.)", fill = NULL
   ) +
   theme_minimal(base_size = 11) +
@@ -166,17 +195,18 @@ ggplot(ret_plot_df, aes(x = Ativo, y = Retorno_Real, fill = Modelo)) +
 tbl_ret <- resultados_bl$tabela_retornos |>
   transmute(
     Ativo,
-    `Vol Amostral`    = percent(Vol_Amostral_aa, 0.01),
-    `Vol Post. (Σ_BL)` = percent(Vol_Posterior_aa, 0.01),
-    `Π (Excesso)`     = percent(Pi_Excesso, 0.01),
-    `μ_BL HL (Exc.)`  = percent(Mu_BL_HL_Excesso, 0.01),
-    `μ_BL Idz (Exc.)` = percent(Mu_BL_Idz_Excesso, 0.01),
-    `μ_BL HL (IPCA+)` = percent(Mu_BL_HL_Real, 0.01)
+    `Vol Efetiva (Σ_adj)` = percent(Vol_Amostral_aa, 0.01),
+    `Vol Post. (Σ_BL)`    = percent(Vol_Posterior_aa, 0.01),
+    `Π (Excesso)`         = percent(Pi_Excesso, 0.01),
+    `μ_BL HL (Exc.)`      = percent(Mu_BL_HL_Excesso, 0.01),
+    `μ_BL Idz (Exc.)`     = percent(Mu_BL_Idz_Excesso, 0.01),
+    `μ_BL HL (IPCA+)`     = percent(Mu_BL_HL_Real, 0.01)
   )
 knitr::kable(
   tbl_ret,
+  row.names = FALSE,
   align = c("l", rep("r", 6)),
-  caption = "Comparação completa de volatilidades e retornos esperados (excesso e IPCA+ total)."
+  caption = "Volatilidades (pré e pós-atualização) e retornos esperados em BRL Real."
 )
 ```
 
@@ -186,7 +216,7 @@ knitr::kable(
 
 Comparamos 5 carteiras sob a função objetivo média-variância $\max_w \mu^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w$ sujeita a $\sum w_i = 1$:
 
-1. **`Equilibrio_wm`**: carteira de referência de mercado $w_m$.
+1. **`Equilibrio_wm`**: carteira neutra `Risk Parity + CDS`.
 2. **`BL_Irrestrito`**: solução fechada analítica via multiplicador de Lagrange (permite posições vendidas).
 3. **`BL_LongOnly`**: otimização quadrática via `quadprog::solve.QP` com $w_i \ge 0$.
 4. **`BL_LongOnly_Tetos`**: `quadprog` *long-only* + tetos máximos de concentração do YAML.
@@ -205,7 +235,7 @@ ggplot(pesos_long, aes(x = Carteira, y = Peso, fill = Ativo)) +
   scale_y_continuous(labels = percent_format(accuracy = 1)) +
   scale_fill_manual(values = BBM_PALETTE) +
   labs(
-    title = "Alocação Ótima por Estratégia (Black-Litterman Puro, Sem ALM)",
+    title = "Alocação Ótima por Estratégia (Black-Litterman Puro sobre Σ_adj, Sem ALM)",
     x = NULL, y = "Peso na Carteira (%)", fill = NULL
   ) +
   theme_minimal(base_size = 11) +
@@ -215,7 +245,7 @@ ggplot(pesos_long, aes(x = Carteira, y = Peso, fill = Ativo)) +
 ```{r tbl-pesos-e-metricas}
 tbl_p <- resultados_bl$pesos_df |>
   mutate(across(-Carteira, ~ percent(.x, accuracy = 0.1)))
-knitr::kable(tbl_p, align = c("l", rep("r", length(ativos))),
+knitr::kable(tbl_p, row.names = FALSE, align = c("l", rep("r", length(ativos))),
              caption = "Pesos ótimos (%) em cada carteira de referência.")
 
 tbl_met <- resultados_bl$metricas_df |>
@@ -228,7 +258,7 @@ tbl_met <- resultados_bl$metricas_df |>
     `Peso Máx`            = percent(Peso_Max, 0.1),
     `Peso Mín`            = percent(Peso_Min, 0.1)
   )
-knitr::kable(tbl_met, align = c("l", rep("r", 6)),
+knitr::kable(tbl_met, row.names = FALSE, align = c("l", rep("r", 6)),
              caption = "Desempenho esperado (avaliado sob μ_BL e Σ_BL do modelo principal).")
 ```
 
@@ -237,7 +267,7 @@ knitr::kable(tbl_met, align = c("l", rep("r", 6)),
 ## 4. Análises de Sensibilidade (Testes Didáticos)
 
 ### 4.1 Sensibilidade à *View* Relativa $Q_2$ (`Mag7` vs. `SP500_ex_Mag7`)
-Variamos $Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]$ de `-4%` a `+6%` a.a. mantendo as demais *views* constantes, observando a migração contínua de retorno posterior e peso *long-only* entre os dois blocos americanos (os pontos marcados mostram o equilíbrio $\Pi$ / $w_m$ sem *views*).
+Variamos $Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]$ de `-4%` a `+6%` a.a. mantendo as demais *views* constantes, observando a migração contínua de retorno posterior e peso *long-only* entre os dois blocos americanos (os pontos `X` mostram o equilíbrio $\Pi$ / $w_m$ sem *views*).
 
 ```{r fig-sens-q, fig.height=5.2, fig.width=8.8}
 q_df <- resultados_bl$sensibilidade_Q |>
@@ -245,15 +275,15 @@ q_df <- resultados_bl$sensibilidade_Q |>
   select(Q2, Ativo, `Retorno Posterior (Excesso)` = Mu_BL_Excesso, `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
   pivot_longer(-c(Q2, Ativo), names_to = "Metrica", values_to = "Valor")
 
-q_eq <- resultados_bl$Pi["Mag7"] - resultados_bl$Pi["SP500_ex_Mag7"]
+q_eq <- unname(resultados_bl$Pi["Mag7"] - resultados_bl$Pi["SP500_ex_Mag7"])
 eq_pts <- data.frame(
   Q2 = q_eq,
   Ativo = c("Mag7", "SP500_ex_Mag7", "Mag7", "SP500_ex_Mag7"),
   Metrica = rep(c("Retorno Posterior (Excesso)", "Peso Ótimo (Long-Only)"), each = 2),
-  Valor = c(
+  Valor = unname(c(
     resultados_bl$Pi["Mag7"], resultados_bl$Pi["SP500_ex_Mag7"],
     resultados_bl$w_m["Mag7"], resultados_bl$w_m["SP500_ex_Mag7"]
-  )
+  ))
 )
 
 ggplot(q_df, aes(x = Q2, y = Valor, color = Ativo)) +
@@ -303,9 +333,8 @@ ggplot(tau_df, aes(x = tau_2, y = Delta_Peso, color = Ativo)) +
 ```
 
 ### 4.3 Sensibilidade à Aversão ao Risco ($\delta$)
-Abaixo mostramos os dois lados do parâmetro $\delta$:
-* **Painel A (Preferência do investidor $\delta_{\text{inv}}$):** Mantendo $\Pi$ e $\mu_{\text{BL}}$ fixos no equilíbrio de mercado ($\delta_{\text{mkt}} = 3{,}5$), maior $\delta_{\text{inv}}$ reduz alocação em renda variável e `Bitcoin` em favor de `NTNB` e `CDI`.
-* **Painel B (Escala de equilíbrio $\delta_{\text{mkt}}$):** Recalculando $\Pi = \delta \Sigma w_m$, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a $\delta$.
+* **Painel A (Preferência do investidor $\delta_{\text{inv}}$):** Mantendo $\Pi$ e $\mu_{\text{BL}}$ fixos no equilíbrio ($\delta_{\text{mkt}} = 3{,}5$), maior $\delta_{\text{inv}}$ reduz alocação em renda variável e `Bitcoin` em favor de `CDI` e `NTNB`.
+* **Painel B (Escala de equilíbrio $\delta_{\text{mkt}}$):** Recalculando $\Pi = \delta \Sigma_{\text{adj}} w_m$, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a $\delta$.
 
 ```{r fig-sens-delta, fig.height=6.0, fig.width=9.0}
 d_inv_df <- resultados_bl$sens_delta_inv |>
@@ -344,4 +373,4 @@ Todas as invariantes matemáticas foram verificadas automaticamente em `R/02_bla
 * **Reversão exata de $w_m$ sem *views* (analítico):** erro máximo = **`r formatC(resultados_bl$validacoes$erro_reversao_wm_irrestrito, format = "e", digits = 2)`**.
 * **Reversão exata de $w_m$ sem *views* (`quadprog`):** erro máximo = **`r formatC(resultados_bl$validacoes$erro_reversao_wm_qp, format = "e", digits = 2)`**.
 
-O arquivo **`data/resultados_bl_base.rda`** fica salvo com $\mu_{\text{BL}}$ e $\Sigma_{\text{BL}}$ prontos para acoplarmos a etapa de **ALM (Capital Humano $H_0$, Passivo de Consumo $L_0$, *J-curve* e decomposição analítica dos 3 vetores)** nos dois regimes profissionais.
+O arquivo **`data/resultados_bl_base.rda`** fica salvo com $\mu_{\text{BL}}$ e $\Sigma_{\text{BL}}$ (sobre $\Sigma_{\text{adj}}$) prontos para acoplarmos a etapa de **ALM (Capital Humano $H_0$, Passivo de Consumo $L_0$ com componente dolarizado, *J-curve* e decomposição analítica dos 3 vetores)** nos dois regimes profissionais.

@@ -164,11 +164,12 @@ solve_bl_qp <- function(mu, Sigma, delta, long_only = TRUE, upper_bounds = NULL)
 
 #' Executa o modulo completo Black-Litterman Puro e salva os resultados em .rda.
 run_black_litterman_base <- function(
-    config_path      = "config/assumptions.yaml",
-    data_path        = "data/retornos_brl_real.rda",
-    output_path      = "data/resultados_bl_base.rda",
-    benchmark_method = NULL,
-    peso_brl         = NULL
+    config_path         = "config/assumptions.yaml",
+    data_path           = "data/retornos_brl_real.rda",
+    output_path         = "data/resultados_bl_base.rda",
+    benchmark_method    = NULL,
+    peso_brl            = NULL,
+    usar_risco_soberano = NULL
 ) {
   if (!file.exists(data_path)) {
     stop(sprintf("Base historica nao encontrada: %s. Execute R/00_coleta_dados.R antes.", data_path))
@@ -188,7 +189,14 @@ run_black_litterman_base <- function(
   } else {
     stop("frequencia_cov deve ser 'mensal' ou 'diaria'.")
   }
-  Sigma <- validate_psd_matrix(Sigma_raw[ativos, ativos], name = "Sigma_fin")
+  Sigma_hist <- validate_psd_matrix(Sigma_raw[ativos, ativos], name = "Sigma_hist")
+  sov_res <- apply_sovereign_risk_adjustment(
+    Sigma_hist = Sigma_hist,
+    sov_cfg    = cfg$risco_soberano_br,
+    ativos     = ativos,
+    active     = usar_risco_soberano
+  )
+  Sigma <- sov_res$Sigma
 
   bl_cfg <- cfg$black_litterman
   delta  <- as.numeric(bl_cfg$delta)
@@ -199,32 +207,50 @@ run_black_litterman_base <- function(
   bm_method_eff <- benchmark_method %||% bl_cfg$benchmark$method
   peso_brl_eff  <- if (is.null(peso_brl)) bl_cfg$benchmark$peso_brl else as.numeric(peso_brl)
 
-  # Calcula benchmark ativo e tambem ambos os metodos para comparacao didatica
-  w_m_rp    <- build_benchmark_weights(Sigma, cfg, method = "risk_parity")
-  w_m_split <- build_benchmark_weights(Sigma, cfg, method = "brl_usd_split", peso_brl = peso_brl_eff)
-  w_m       <- build_benchmark_weights(Sigma, cfg, method = bm_method_eff, peso_brl = peso_brl_eff)
+  # 3 candidatas de benchmark para comparacao didatica
+  w_m_split  <- build_benchmark_weights(Sigma_hist, cfg, method = "brl_usd_split", peso_brl = peso_brl_eff)
+  w_m_rp0    <- build_benchmark_weights(Sigma_hist, cfg, method = "risk_parity")
+  w_m_rp_cds <- build_benchmark_weights(sov_res$Sigma_adj, cfg, method = "risk_parity")
 
-  rc_rp     <- compute_risk_contributions(w_m_rp, Sigma)
+  # Benchmark ativo no modelo (calculado sobre a matriz Sigma ativa)
+  w_m <- build_benchmark_weights(Sigma, cfg, method = bm_method_eff, peso_brl = peso_brl_eff)
+
+  rc_rp0    <- compute_risk_contributions(w_m_rp0, Sigma_hist)
+  rc_rp_cds <- compute_risk_contributions(w_m_rp_cds, sov_res$Sigma_adj)
   rc_split  <- compute_risk_contributions(w_m_split, Sigma)
   rc_wm     <- compute_risk_contributions(w_m, Sigma)
-  max_err_erc <- max(abs(rc_rp - (1 / length(ativos))))
+  max_err_erc <- max(
+    max(abs(rc_rp0 - (1 / length(ativos)))),
+    max(abs(rc_rp_cds - (1 / length(ativos))))
+  )
   stopifnot(max_err_erc < 1e-6)
 
-  Pi_rp    <- compute_equilibrium_returns(Sigma, w_m_rp, delta)
-  Pi_split <- compute_equilibrium_returns(Sigma, w_m_split, delta)
+  candidatos_benchmark <- data.frame(
+    Ativo            = ativos,
+    Split_BRL_USD    = unname(as.numeric(w_m_split)),
+    Risk_Parity_Puro = unname(as.numeric(w_m_rp0)),
+    Risk_Parity_CDS  = unname(as.numeric(w_m_rp_cds)),
+    row.names        = NULL,
+    stringsAsFactors = FALSE
+  )
+
+  Pi_rp_ativo <- compute_equilibrium_returns(Sigma, if (sov_res$ativo) w_m_rp_cds else w_m_rp0, delta)
+  Pi_split    <- compute_equilibrium_returns(Sigma, w_m_split, delta)
 
   benchmarks_comparacao <- data.frame(
     Ativo               = ativos,
-    Peso_RiskParity     = as.numeric(w_m_rp),
-    RC_RiskParity       = as.numeric(rc_rp),
-    Pi_RiskParity       = as.numeric(Pi_rp),
-    Peso_Split_BRL_USD  = as.numeric(w_m_split),
-    RC_Split_BRL_USD    = as.numeric(rc_split),
-    Pi_Split_BRL_USD    = as.numeric(Pi_split),
+    Peso_RiskParity     = unname(as.numeric(if (sov_res$ativo) w_m_rp_cds else w_m_rp0)),
+    RC_RiskParity       = unname(as.numeric(if (sov_res$ativo) rc_rp_cds else rc_rp0)),
+    Pi_RiskParity       = unname(as.numeric(Pi_rp_ativo)),
+    Peso_Split_BRL_USD  = unname(as.numeric(w_m_split)),
+    RC_Split_BRL_USD    = unname(as.numeric(rc_split)),
+    Pi_Split_BRL_USD    = unname(as.numeric(Pi_split)),
+    row.names           = NULL,
     stringsAsFactors    = FALSE
   )
 
-  message(sprintf("[1/4] Calculando retornos de equilibrio (Pi | benchmark = %s) e validando reversao exata...", bm_method_eff))
+  message(sprintf("[1/4] Calculando Pi (benchmark = %s, risco_soberano_br = %s) e validando reversao...",
+                  bm_method_eff, sov_res$ativo))
   Pi <- compute_equilibrium_returns(Sigma, w_m, delta)
 
   # Validacao rigorosa: sem views, otimizacao com Sigma e mu = Pi deve recuperar w_m
@@ -284,15 +310,16 @@ run_black_litterman_base <- function(
 
   tabela_retornos <- data.frame(
     Ativo              = ativos,
-    Peso_Mkt_wm        = as.numeric(w_m),
-    Vol_Amostral_aa    = sqrt(diag(Sigma)),
-    Vol_Posterior_aa   = sqrt(diag(post_main$Sigma_bl)),
-    Pi_Excesso         = as.numeric(Pi),
-    Mu_BL_HL_Excesso   = as.numeric(post_hl$mu_bl),
-    Mu_BL_Idz_Excesso  = as.numeric(post_id$mu_bl),
-    Pi_Total_Real      = rf_real + as.numeric(Pi),
-    Mu_BL_HL_Real      = rf_real + as.numeric(post_hl$mu_bl),
-    Mu_BL_Idz_Real     = rf_real + as.numeric(post_id$mu_bl),
+    Peso_Mkt_wm        = unname(as.numeric(w_m)),
+    Vol_Amostral_aa    = unname(sqrt(diag(Sigma))),
+    Vol_Posterior_aa   = unname(sqrt(diag(post_main$Sigma_bl))),
+    Pi_Excesso         = unname(as.numeric(Pi)),
+    Mu_BL_HL_Excesso   = unname(as.numeric(post_hl$mu_bl)),
+    Mu_BL_Idz_Excesso  = unname(as.numeric(post_id$mu_bl)),
+    Pi_Total_Real      = rf_real + unname(as.numeric(Pi)),
+    Mu_BL_HL_Real      = rf_real + unname(as.numeric(post_hl$mu_bl)),
+    Mu_BL_Idz_Real     = rf_real + unname(as.numeric(post_id$mu_bl)),
+    row.names          = NULL,
     stringsAsFactors   = FALSE
   )
 
@@ -390,7 +417,9 @@ run_black_litterman_base <- function(
     omega_method           = omega_method,
     w_m                    = w_m,
     risk_contributions_wm  = rc_wm,
+    candidatos_benchmark   = candidatos_benchmark,
     benchmarks_comparacao  = benchmarks_comparacao,
+    sovereign_risk         = sov_res,
     Sigma                  = Sigma,
     Pi                     = Pi,
     views                  = views,

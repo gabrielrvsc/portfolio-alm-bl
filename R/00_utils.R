@@ -106,7 +106,68 @@ load_assumptions <- function(path = "config/assumptions.yaml") {
   cfg$black_litterman$benchmark$peso_brl <- peso_brl
   cfg$black_litterman$benchmark$pesos_intra_brl_vec <- p_brl
   cfg$black_litterman$benchmark$pesos_intra_usd_vec <- p_usd
+
+  # Validacao opcional do fator soberano Brasil (CDS)
+  sov <- cfg$risco_soberano_br
+  if (is.null(sov)) {
+    cfg$risco_soberano_br <- list(
+      ativo        = FALSE,
+      cds_5y_bps   = 0,
+      lgd_local    = 0.25,
+      kappa_fisico = 0.50,
+      cargas_vec   = stats::setNames(numeric(length(ativos)), ativos)
+    )
+  } else {
+    cargas <- unlist(sov$cargas)
+    if (!setequal(names(cargas), ativos)) {
+      stop("Nomes em 'risco_soberano_br$cargas' devem coincidir com 'universo$ativos'.")
+    }
+    cds_bps <- as.numeric(sov$cds_5y_bps %||% 0)
+    lgd     <- as.numeric(sov$lgd_local %||% 0.25)
+    kappa   <- as.numeric(sov$kappa_fisico %||% 0.50)
+    if (cds_bps < 0 || lgd <= 0 || lgd > 1 || kappa <= 0 || kappa > 1) {
+      stop("Parametros de 'risco_soberano_br' fora do intervalo valido.")
+    }
+    cfg$risco_soberano_br$ativo        <- isTRUE(sov$ativo)
+    cfg$risco_soberano_br$cds_5y_bps   <- cds_bps
+    cfg$risco_soberano_br$lgd_local    <- lgd
+    cfg$risco_soberano_br$kappa_fisico <- kappa
+    cfg$risco_soberano_br$cargas_vec   <- as.numeric(cargas[ativos])
+    names(cfg$risco_soberano_br$cargas_vec) <- ativos
+  }
+
   cfg
+}
+
+#' Aplica ajuste opcional de risco soberano Brasil calibrado pelo CDS 5 anos:
+#' sigma_sov = sqrt(kappa_fisico * (cds_5y_bps / 10000) * lgd_local)
+#' Sigma_adj = Sigma_hist + sigma_sov^2 * (cargas %*% t(cargas))
+apply_sovereign_risk_adjustment <- function(Sigma_hist, sov_cfg, ativos, active = NULL) {
+  Sigma_hist <- validate_psd_matrix(Sigma_hist[ativos, ativos], "Sigma_hist")
+  use_sov <- if (is.null(active)) isTRUE(sov_cfg$ativo) else isTRUE(active)
+
+  loads <- as.numeric(sov_cfg$cargas_vec[ativos])
+  names(loads) <- ativos
+  s_cds <- as.numeric(sov_cfg$cds_5y_bps) / 10000
+  sigma_sov <- sqrt(as.numeric(sov_cfg$kappa_fisico) * s_cds * as.numeric(sov_cfg$lgd_local))
+
+  Sigma_adj <- validate_psd_matrix(
+    Sigma_hist + (sigma_sov^2) * tcrossprod(loads),
+    name = "Sigma_adj"
+  )
+  Sigma_out <- if (use_sov) Sigma_adj else Sigma_hist
+
+  list(
+    Sigma        = Sigma_out,
+    Sigma_hist   = Sigma_hist,
+    Sigma_adj    = Sigma_adj,
+    ativo        = use_sov,
+    sigma_sov    = sigma_sov,
+    cds_5y_bps   = as.numeric(sov_cfg$cds_5y_bps),
+    lgd_local    = as.numeric(sov_cfg$lgd_local),
+    kappa_fisico = as.numeric(sov_cfg$kappa_fisico),
+    cargas       = loads
+  )
 }
 
 #' Calcula contribuicao percentual de cada ativo ao risco total do portfolio.

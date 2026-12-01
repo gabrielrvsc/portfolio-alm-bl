@@ -17,6 +17,23 @@ universo:
   frequencia_cov: "mensal" # "mensal" (padrao, elimina assincronia B3/NYSE) ou "diaria"
   rf_real: 0.055           # Juro real prospectivo base (CDI real ~ IPCA + 5,5% a.a.)
 
+# Ajuste opcional de risco soberano/credito Brasil calibrado via CDS 5 anos:
+# sigma_sov = sqrt(kappa_fisico * (cds_5y_bps / 10000) * lgd_local)
+# Sigma_adj = Sigma_hist + sigma_sov^2 * (cargas %*% t(cargas))
+risco_soberano_br:
+  ativo: true
+  cds_5y_bps: 160
+  lgd_local: 0.25
+  kappa_fisico: 0.50
+  cargas:
+    CDI: 1.0
+    NTNB: 1.0
+    Bolsa_BR: 0.5
+    SP500_ex_Mag7: 0.0
+    Mag7: 0.0
+    US_Bonds: 0.0
+    Bitcoin: 0.0
+
 black_litterman:
   delta: 3.5               # Aversao ao risco de equilibrio de mercado
   tau_1: 0.05              # Escala de incerteza das views na matriz Omega (He-Litterman)
