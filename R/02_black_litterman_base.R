@@ -200,8 +200,7 @@ run_black_litterman_base <- function(
 
   bl_cfg <- cfg$black_litterman
   delta  <- as.numeric(bl_cfg$delta)
-  tau_1  <- as.numeric(bl_cfg$tau_1)
-  tau_2  <- as.numeric(bl_cfg$tau_2)
+  tau    <- as.numeric(bl_cfg$tau %||% bl_cfg$tau_2)
   ub     <- cfg$otimizacao$upper_bounds_vec[ativos]
 
   bm_method_eff <- benchmark_method %||% bl_cfg$benchmark$method
@@ -275,11 +274,11 @@ run_black_litterman_base <- function(
 
   message("[2/4] Montando matrizes de views (P, Q, Omega) e calculando posterior BL...")
   views <- build_views_matrices(bl_cfg$views, ativos)
-  Omega_hl <- compute_omega_he_litterman(views$P, Sigma, tau_1)
-  Omega_id <- compute_omega_idzorek(views$P, Sigma, tau_2, views$confidences)
+  Omega_hl <- compute_omega_he_litterman(views$P, Sigma, tau)
+  Omega_id <- compute_omega_idzorek(views$P, Sigma, tau, views$confidences)
 
-  post_hl <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_hl, tau_2)
-  post_id <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_id, tau_2)
+  post_hl <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_hl, tau)
+  post_id <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_id, tau)
 
   # Selecao principal conforme YAML ("idzorek" ou "he_litterman")
   omega_method <- bl_cfg$omega_method %||% "idzorek"
@@ -338,59 +337,45 @@ run_black_litterman_base <- function(
     stringsAsFactors   = FALSE
   )
 
-  message("[4/4] Executando estudos de sensibilidade (Q, tau_2 vs Markowitz, delta)...")
+  message("[4/4] Executando estudos de sensibilidade (Q, confianca/incerteza c2, delta)...")
 
   # --- Sensibilidade 1: View relativa Q_2 (Mag7 - SP500_ex_Mag7) ---
   q2_seq <- seq(-0.04, 0.06, by = 0.01)
   sens_q_list <- lapply(q2_seq, function(q2_val) {
     Q_i <- views$Q
     Q_i[2L] <- q2_val
-    post_i <- compute_bl_posterior(Pi, Sigma, views$P, Q_i, Omega_main, tau_2)
+    post_i <- compute_bl_posterior(Pi, Sigma, views$P, Q_i, Omega_main, tau)
     w_i <- solve_bl_qp(post_i$mu_bl, post_i$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
     data.frame(
-      Q2 = q2_val,
-      Ativo = ativos,
-      Mu_BL_Excesso = as.numeric(post_i$mu_bl),
-      Peso_LongOnly = as.numeric(w_i),
+      Q2            = q2_val,
+      Ativo         = ativos,
+      Mu_BL_Excesso = unname(as.numeric(post_i$mu_bl)),
+      Peso_LongOnly = unname(as.numeric(w_i)),
+      row.names     = NULL,
       stringsAsFactors = FALSE
     )
   })
   sensibilidade_Q <- dplyr::bind_rows(sens_q_list)
 
-  # --- Sensibilidade 2: Perturbacao +0.5% no SP500_ex_Mag7 (tau_2 vs Markowitz) ---
-  pert_vec <- numeric(length(ativos))
-  names(pert_vec) <- ativos
-  pert_vec["SP500_ex_Mag7"] <- 0.005
-  Pi_pert <- Pi + pert_vec
-
-  w_mv_base <- solve_bl_qp(Pi,      Sigma, delta, long_only = TRUE, upper_bounds = NULL)
-  w_mv_pert <- solve_bl_qp(Pi_pert, Sigma, delta, long_only = TRUE, upper_bounds = NULL)
-
-  tau2_seq <- c(0.01, 0.05, 0.10, 0.25, 0.50, 1.00)
-  sens_tau_list <- lapply(tau2_seq, function(t2) {
-    p1 <- compute_bl_posterior(Pi,      Sigma, views$P, views$Q, Omega_main, t2)
-    p2 <- compute_bl_posterior(Pi_pert, Sigma, views$P, views$Q, Omega_main, t2)
-    w1 <- solve_bl_qp(p1$mu_bl, p1$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
-    w2 <- solve_bl_qp(p2$mu_bl, p2$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
+  # --- Sensibilidade 2: Incerteza / Confianca de Idzorek (c2) em Mag7 vs SP500_ex_Mag7 ---
+  c2_seq <- c(0.001, 0.10, 0.20, 0.30, 0.45, 0.60, 0.75, 0.90, 0.99)
+  sens_c2_list <- lapply(c2_seq, function(c2_val) {
+    conf_i <- views$confidences
+    conf_i[2L] <- c2_val
+    Omega_c <- compute_omega_idzorek(views$P, Sigma, tau, conf_i)
+    post_c  <- compute_bl_posterior(Pi, Sigma, views$P, views$Q, Omega_c, tau)
+    w_c     <- solve_bl_qp(post_c$mu_bl, post_c$Sigma_bl, delta, long_only = TRUE, upper_bounds = NULL)
     data.frame(
-      tau_2        = t2,
-      Ativo        = ativos,
-      Peso_Base    = as.numeric(w1),
-      Peso_Pert    = as.numeric(w2),
-      Delta_Peso   = as.numeric(w2 - w1),
+      Confianca_c2    = c2_val,
+      Desvio_Omega_v2 = sqrt(Omega_c[2L, 2L]),
+      Ativo           = ativos,
+      Mu_BL_Excesso   = unname(as.numeric(post_c$mu_bl)),
+      Peso_LongOnly   = unname(as.numeric(w_c)),
+      row.names       = NULL,
       stringsAsFactors = FALSE
     )
   })
-  sensibilidade_tau <- list(
-    curva_bl = dplyr::bind_rows(sens_tau_list),
-    markowitz_puro = data.frame(
-      Ativo      = ativos,
-      Peso_Base  = as.numeric(w_mv_base),
-      Peso_Pert  = as.numeric(w_mv_pert),
-      Delta_Peso = as.numeric(w_mv_pert - w_mv_base),
-      stringsAsFactors = FALSE
-    )
-  )
+  sensibilidade_incerteza <- dplyr::bind_rows(sens_c2_list)
 
   # --- Sensibilidade 3: Aversao ao risco delta (preferencia do investidor vs equilibrio) ---
   delta_seq <- seq(1.5, 5.5, by = 0.5)
@@ -398,23 +383,25 @@ run_black_litterman_base <- function(
     w_d <- solve_bl_qp(post_main$mu_bl, post_main$Sigma_bl, d_inv, long_only = TRUE, upper_bounds = NULL)
     st_d <- portfolio_stats(w_d, post_main$mu_bl, post_main$Sigma_bl, rf_real)
     data.frame(
-      delta = d_inv,
-      Ativo = ativos,
-      Peso_LongOnly = as.numeric(w_d),
-      Vol_Portfolio = st_d$volatilidade,
+      delta              = d_inv,
+      Ativo              = ativos,
+      Peso_LongOnly      = unname(as.numeric(w_d)),
+      Vol_Portfolio      = st_d$volatilidade,
       Ret_Real_Portfolio = st_d$retorno_total_real,
-      stringsAsFactors = FALSE
+      row.names          = NULL,
+      stringsAsFactors   = FALSE
     )
   }))
 
   sens_delta_mkt <- dplyr::bind_rows(lapply(delta_seq, function(d_mkt) {
     Pi_d <- compute_equilibrium_returns(Sigma, w_m, d_mkt)
-    post_d <- compute_bl_posterior(Pi_d, Sigma, views$P, views$Q, Omega_main, tau_2)
+    post_d <- compute_bl_posterior(Pi_d, Sigma, views$P, views$Q, Omega_main, tau)
     data.frame(
-      delta = d_mkt,
-      Ativo = ativos,
-      Pi_Excesso = as.numeric(Pi_d),
-      Mu_BL_Excesso = as.numeric(post_d$mu_bl),
+      delta         = d_mkt,
+      Ativo         = ativos,
+      Pi_Excesso    = unname(as.numeric(Pi_d)),
+      Mu_BL_Excesso = unname(as.numeric(post_d$mu_bl)),
+      row.names     = NULL,
       stringsAsFactors = FALSE
     )
   }))
@@ -427,8 +414,7 @@ run_black_litterman_base <- function(
     benchmark_method       = bm_method_eff,
     peso_brl_cfg           = peso_brl_eff,
     delta                  = delta,
-    tau_1                  = tau_1,
-    tau_2                  = tau_2,
+    tau                    = tau,
     omega_method           = omega_method,
     w_m                    = w_m,
     risk_contributions_wm  = rc_wm,
@@ -449,7 +435,7 @@ run_black_litterman_base <- function(
     metricas_df            = metricas_df,
     tabela_retornos        = tabela_retornos,
     sensibilidade_Q        = sensibilidade_Q,
-    sensibilidade_tau      = sensibilidade_tau,
+    sensibilidade_incerteza = sensibilidade_incerteza,
     sens_delta_inv         = sens_delta_inv,
     sens_delta_mkt         = sens_delta_mkt,
     validacoes = list(

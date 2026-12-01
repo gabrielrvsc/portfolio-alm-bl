@@ -36,9 +36,8 @@ risco_soberano_br:
 
 black_litterman:
   delta: 3.5               # Aversao ao risco de equilibrio de mercado
-  tau_1: 0.05              # Escala de incerteza das views na matriz Omega (He-Litterman)
-  tau_2: 0.05              # Escala da covariancia do prior: Sigma_0 = tau_2 * Sigma
-  omega_method: "idzorek"  # "idzorek" (principal, confianças individuais) ou "he_litterman"
+  tau: 0.05                # Escala de incerteza do prior: Sigma_0 = tau * Sigma
+  omega_method: "idzorek"  # "idzorek" (principal, confiancas individuais) ou "he_litterman"
 
   # Benchmark de equilibrio inicial (w_m):
   # - "risk_parity": Equal Risk Contribution (ERC) neutro sobre os 7 ativos

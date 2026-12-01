@@ -57,8 +57,8 @@ Nesta etapa implementamos o **Black-Litterman Puro** (ainda sem Capital Humano $
 * **Abordagem de benchmark ativa:** **`r bm_label`**.
 * **Taxa livre de risco real prospectiva (`rf_real`):** **`r percent(resultados_bl$rf_real, accuracy = 0.01)` a.a.** (CDI real esperado acima do IPCA).
 * **Aversão ao risco de equilíbrio ($\delta$):** **`r resultados_bl$delta`**.
-* **Escalas de incerteza ($\tau_1, \tau_2$):** $\tau_1 =$ **`r resultados_bl$tau_1`** (escala de $\Omega$ em He-Litterman) e $\tau_2 =$ **`r resultados_bl$tau_2`** (variância do *prior*: $\Sigma_0 = \tau_2 \Sigma$).
-* **Método principal de $\Omega$ selecionado no YAML:** **`r resultados_bl$omega_method`** (comparado lado a lado com o método de **Idzorek**).
+* **Escala de incerteza do *prior* ($\tau$):** **`r resultados_bl$tau`** ($\Sigma_0 = \tau \Sigma$).
+* **Método principal de $\Omega$ selecionado no YAML:** **`r resultados_bl$omega_method`** (comparado lado a lado com o método de **He-Litterman**).
 
 ### 1.1 Calibração do Risco Soberano Brasil via CDS (`risco_soberano_br`)
 Em uma janela histórica recente sem evento extremo de crédito doméstico (`2014–2026`), a matriz de covariância amostral $\Sigma_{\text{hist}}$ subestima o risco de cauda soberano e atribui ao `CDI` real volatilidade quase nula (`1,81% a.a.`). Para corrigir esse *Peso Problem* de forma transparente e opcional (chave `risco_soberano_br$ativo` no YAML), adicionamos um fator latente soberano calibrado pelo *spread* observável do **CDS Brasil 5 anos**:
@@ -173,8 +173,8 @@ knitr::kable(
 ### 2.2 Comparação: Equilíbrio ($\Pi$) vs. Posterior ($\mu_{\text{BL}}$)
 
 Na atualização bayesiana sobre $\Sigma_{\text{adj}}$:
-$$\mu_{\text{BL}} = \left[ (\tau_2 \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1} \left[ (\tau_2 \Sigma)^{-1}\Pi + P^\top \Omega^{-1} Q \right] = \Pi + \tau_2 \Sigma P^\top (\tau_2 P \Sigma P^\top + \Omega)^{-1}(Q - P\Pi)$$
-$$\Sigma_{\text{BL}} = \Sigma + \left[ (\tau_2 \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1}$$
+$$\mu_{\text{BL}} = \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1} \left[ (\tau \Sigma)^{-1}\Pi + P^\top \Omega^{-1} Q \right] = \Pi + \tau \Sigma P^\top (\tau P \Sigma P^\top + \Omega)^{-1}(Q - P\Pi)$$
+$$\Sigma_{\text{BL}} = \Sigma + \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1}$$
 
 ```{r fig-pi-vs-bl, fig.height=4.4, fig.width=9.0}
 ret_plot_df <- resultados_bl$tabela_retornos |>
@@ -320,29 +320,31 @@ ggplot(q_df, aes(x = Q2, y = Valor, color = Ativo)) +
   theme(legend.position = "top")
 ```
 
-### 4.2 Estabilidade: Perturbação de `+0,5%` no `SP500_ex_Mag7` ($\tau_2$ vs. Markowitz Puro)
-Aplicamos uma pequena perturbação de `+0,50% a.a.` no retorno esperado do `SP500_ex_Mag7`, comparando o deslocamento dos pesos ($\Delta w$) no otimizador Markowitz direto contra o Black-Litterman para diferentes valores de $\tau_2$ (mantendo a calibração principal de $\Omega$ fixa: quanto menor $\tau_2$, maior a âncora no *prior* $\Pi$; quanto maior $\tau_2$, maior o peso das *views*).
+### 4.2 Sensibilidade à Confiança / Incerteza ($c_2$) na *View* `Mag7` vs. `SP500_ex_Mag7`
+Mantendo o *spread* esperado fixo em $Q_2 = +2{,}00\%$ a.a. (e todas as demais *views* constantes), variamos a confiança de Idzorek $c_2$ de **0%** (incerteza máxima, $\sigma(\Omega_2) \to \infty$, mantendo a dupla próxima ao equilíbrio) até **99%** (certeza quase absoluta, $\sigma(\Omega_2) \to 0$, levando o diferencial posterior exatamente para $+2{,}00\%$).
 
-```{r fig-sens-tau, fig.height=4.8, fig.width=8.8}
-tau_df <- resultados_bl$sensibilidade_tau$curva_bl |>
-  filter(Ativo %in% c("SP500_ex_Mag7", "Mag7", "NTNB", "US_Bonds"))
+```{r fig-sens-incerteza, fig.height=5.2, fig.width=8.8}
+inc_df <- resultados_bl$sensibilidade_incerteza |>
+  filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
+  select(Confianca_c2, Ativo,
+         `Retorno Posterior (Excesso)` = Mu_BL_Excesso,
+         `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
+  pivot_longer(-c(Confianca_c2, Ativo), names_to = "Metrica", values_to = "Valor")
 
-mv_df <- resultados_bl$sensibilidade_tau$markowitz_puro |>
-  filter(Ativo %in% c("SP500_ex_Mag7", "Mag7", "NTNB", "US_Bonds")) |>
-  mutate(tau_2 = 0)
-
-ggplot(tau_df, aes(x = tau_2, y = Delta_Peso, color = Ativo)) +
-  geom_hline(yintercept = 0, linetype = "dotted", color = "#58595b") +
+ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
   geom_line(linewidth = 1) +
-  geom_point(size = 2.2) +
-  geom_point(data = mv_df, aes(x = tau_2, y = Delta_Peso, color = Ativo), shape = 17, size = 3.2) +
+  geom_point(size = 2) +
+  geom_vline(xintercept = resultados_bl$views$confidences[2], linetype = "dashed", color = "#58595b") +
+  facet_wrap(~ Metrica, ncol = 1, scales = "free_y") +
+  scale_x_continuous(labels = percent_format(accuracy = 1)) +
   scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
-  scale_color_manual(values = BBM_PALETTE[c("SP500_ex_Mag7", "Mag7", "NTNB", "US_Bonds")]) +
+  scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
   labs(
-    title = "Variação nos Pesos (Δw) após Perturbação de +0,50% no SP500_ex_Mag7",
-    subtitle = "Triângulos em τ₂ = 0: Markowitz direto sobre Π; Linhas: Black-Litterman em função de τ₂",
-    x = sprintf("τ₂ (incerteza relativa do prior; Ω fixo pelo método %s)", resultados_bl$omega_method),
-    y = "Deslocamento de Peso (Δw)", color = NULL
+    title = "Sensibilidade à Confiança / Incerteza (c₂) na View Mag7 − SP500_ex_Mag7",
+    subtitle = sprintf("Linha tracejada = confiança base do YAML (%.0f%%); Q₂ fixo em %+.1f%% a.a.",
+                       resultados_bl$views$confidences[2] * 100,
+                       resultados_bl$views$Q[2] * 100),
+    x = "Confiança c₂ (menor c₂ = maior incerteza em Ω)", y = NULL, color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "top")
