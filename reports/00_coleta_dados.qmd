@@ -1,6 +1,6 @@
 ---
-title: "Coleta, Harmonização e Auditoria da Base Histórica em BRL Real"
-subtitle: "Etapa 1 — Universo de 7 Ativos Negociáveis (Black-Litterman + ALM)"
+title: "Coleta, Harmonização, Market Caps e Auditoria em USD Real"
+subtitle: "Etapa 1 — Universo de 7 Ativos Negociáveis (Black-Litterman Purista + ALM)"
 author: "Projeto portfolio-alm-bl"
 date: today
 lang: pt-BR
@@ -26,34 +26,31 @@ library(ggplot2)
 library(scales)
 library(knitr)
 
-rda_path <- if (file.exists("data/retornos_brl_real.rda")) {
-  "data/retornos_brl_real.rda"
+rda_path <- if (file.exists("data/retornos_usd_real.rda")) {
+  "data/retornos_usd_real.rda"
 } else {
-  "../data/retornos_brl_real.rda"
+  "../data/retornos_usd_real.rda"
 }
 load(rda_path)
 
+utils_path <- if (file.exists("R/00_utils.R")) "R/00_utils.R" else "../R/00_utils.R"
+source(utils_path)
+
 asset_cols <- c("CDI", "NTNB", "Bolsa_BR", "SP500_ex_Mag7", "Mag7", "US_Bonds", "Bitcoin")
-asset_palette <- c(
-  CDI           = "#4E79A7",
-  NTNB          = "#59A14F",
-  Bolsa_BR      = "#E15759",
-  SP500_ex_Mag7 = "#76B7B2",
-  Mag7          = "#F28E2B",
-  US_Bonds      = "#B07AA1",
-  Bitcoin       = "#EDC948"
-)
 ```
 
 ## Visão Geral e Dicionário de Séries
 
-Este relatório documenta toda a coleta, limpeza, harmonização de calendários e deflacionamento para **BRL Real (descontado do IPCA)** realizados pelo script `R/00_coleta_dados.R`, culminando na geração do arquivo `data/retornos_brl_real.rda`.
+Este relatório documenta toda a coleta, limpeza, harmonização de calendários, conversão para **USD Real (descontado do US CPI-U)** e apuração dos **Market Caps globais em USD** realizados pelo script `R/00_coleta_dados.R`, culminando na geração do arquivo `data/retornos_usd_real.rda`.
 
-A amostra útil completa cobre **`r format(diagnosticos_coleta$janela$inicio_diario, "%d/%m/%Y")`** a **`r format(diagnosticos_coleta$janela$fim, "%d/%m/%Y")`** (`r diagnosticos_coleta$janela$n_dias_uteis` dias úteis e `r diagnosticos_coleta$janela$n_meses_completos` meses completos de `2014-10` até `r diagnosticos_coleta$janela$ultimo_ipca`, último mês com IPCA fechado no SGS/BCB).
+A amostra útil completa cobre **`r format(diagnosticos_coleta$janela$inicio_diario, "%d/%m/%Y")`** a **`r format(diagnosticos_coleta$janela$fim, "%d/%m/%Y")`** (`r diagnosticos_coleta$janela$n_dias_uteis` dias úteis e `r diagnosticos_coleta$janela$n_meses_completos` meses completos de `2014-10` até **`r diagnosticos_coleta$janela$ultimo_cpi_us`** / **`r diagnosticos_coleta$janela$ultimo_ipca`**, último mês fechado simultaneamente para US CPI e IPCA).
+
+Como referência de juros americanos no fechamento da coleta (`FRED`), temos **TIPS 10 anos (`DFII10`) = `r percent(diagnosticos_coleta$referencia_juros_eua$tips_10y_real, accuracy = 0.01)` a.a. real** (em `r format(diagnosticos_coleta$referencia_juros_eua$tips_10y_data, "%d/%m/%Y")`) e **T-Bill 3 meses (`DTB3`) = `r percent(diagnosticos_coleta$referencia_juros_eua$tbill_3m_nom, accuracy = 0.01)` a.a. nominal** (em `r format(diagnosticos_coleta$referencia_juros_eua$tbill_3m_data, "%d/%m/%Y")`).
 
 ```{r tbl-fontes}
 knitr::kable(
   diagnosticos_coleta$fontes,
+  row.names = FALSE,
   col.names = c("Série", "Fonte / Construção", "Moeda Original", "Frequência Nativa"),
   caption = "Dicionário de séries coletadas e respectivas fontes públicas."
 )
@@ -61,31 +58,34 @@ knitr::kable(
 
 ---
 
-## Metodologia de Harmonização e Transformação para BRL Real
+## Metodologia de Harmonização e Transformação para USD Real
 
 ### Grade Temporal e Tratamento de Calendários Distintos
 Os ativos operam em calendários incompatíveis (dias úteis ANBIMA/B3, pregões NYSE, fechamento PTAX e negociação 24/7 no Bitcoin). Para unificá-los sem viés de seleção ou perda de observações:
 
-1. **Grade comum:** Todos os dias úteis de calendário (segunda a sexta-feira) desde o início da série do `BTC-USD` (`r format(diagnosticos_coleta$janela$inicio_indices, "%d/%m/%Y")`) até o último dia útil do último mês com IPCA oficial divulgado (`r format(diagnosticos_coleta$janela$fim, "%d/%m/%Y")`), evitando qualquer extrapolação artificial de inflação.
+1. **Grade comum:** Todos os dias úteis de calendário (segunda a sexta-feira) desde o início da série do `BTC-USD` (`r format(diagnosticos_coleta$janela$inicio_indices, "%d/%m/%Y")`) até o último dia útil do último mês com US CPI e IPCA divulgados (`r format(diagnosticos_coleta$janela$fim, "%d/%m/%Y")`), evitando qualquer extrapolação de inflação na ponta final.
 2. **Alinhamento via *Last Observation Carried Forward* (`LOCF`):** Cada número-índice nominal em sua moeda original é alinhado à grade comum por `na.locf`.
-   - Em feriados locais (ex.: feriado no Brasil com NYSE aberta, ou feriado nos EUA com B3 aberta), o índice do mercado fechado permanece constante naquele dia ($r = 0$) e incorpora a variação acumulada no pregão seguinte.
+   - Em feriados locais, o índice do mercado fechado permanece constante naquele dia ($r = 0$) e incorpora a variação acumulada no pregão seguinte.
    - No `Bitcoin` (24/7), a variação acumulada do fim de semana é integralmente absorvida na cotação da segunda-feira.
    - Essa assincronia diária é preservada na base diária e **totalmente eliminada na agregação mensal**.
 
-### Conversão Cambial e Deflacionamento pelo IPCA
-Para os ativos denominados em dólar (`SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`), o retorno nominal diário em reais é obtido pela composição exata com a PTAX:
+### Conversão Cambial e Deflacionamento pelo US CPI
+Para os três ativos denominados em reais (`CDI`, `NTNB` e `Bolsa_BR`), o retorno nominal diário em dólares é obtido pela conversão exata via PTAX:
 
-$$1 + r_{i,t}^{\text{BRL nom}} = (1 + r_{i,t}^{\text{USD}})(1 + r_{\text{PTAX}, t})$$
+$$1 + r_{i,t}^{\text{USD nom}} = \frac{1 + r_{i,t}^{\text{BRL nom}}}{1 + r_{\text{PTAX}, t}}$$
 
-Em seguida, dado o IPCA mensal $\pi_m$ do mês $m$ (com $N_m$ dias úteis de calendário no mês completo), o fator diário pró-rata de inflação é $(1 + \pi_m)^{1/N_m}$, gerando o retorno diário real:
+Os quatro ativos globais (`SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`) já são observados diretamente em USD nominal. Em seguida, dado o US CPI mensal $\pi_m^{\text{US}}$ do mês $m$ (com $N_m$ dias úteis de calendário no mês completo), o fator diário pró-rata de inflação americana é $(1 + \pi_m^{\text{US}})^{1/N_m}$, gerando o retorno diário real em dólar:
 
-$$1 + r_{i,t}^{\text{real}} = \frac{1 + r_{i,t}^{\text{BRL nom}}}{(1 + \pi_m)^{1/N_m}}$$
+$$1 + r_{i,t}^{\text{USD real}} = \frac{1 + r_{i,t}^{\text{USD nom}}}{(1 + \pi_m^{\text{US}})^{1/N_m}}$$
 
 Na frequência **mensal** (meses completos a partir de `2014-10`), calcula-se diretamente:
 
-$$1 + R_{i,m}^{\text{real}} = \frac{\prod_{t \in m} (1 + r_{i,t}^{\text{BRL nom}})}{1 + \pi_m}$$
+$$1 + R_{i,m}^{\text{USD real}} = \frac{\prod_{t \in m} (1 + r_{i,t}^{\text{USD nom}})}{1 + \pi_m^{\text{US}}}$$
 
 A verificação numérica confirma que a composição dos retornos diários reais dentro de cada mês coincide exatamente com o cálculo mensal fechado (diferença máxima absoluta observada: **`r formatC(diagnosticos_coleta$janela$max_diff_diario_vs_mensal, format = "e", digits = 2)`**).
+
+### Auditoria do US CPI (`CPIAUCNS`)
+A série oficial **`r diagnosticos_coleta$auditoria_cpi_us$serie_fred`** no FRED possui **`r diagnosticos_coleta$auditoria_cpi_us$n_meses_interpolados` mês(es)** com lacuna interna de divulgação do BLS dentro da amostra (`r paste(diagnosticos_coleta$auditoria_cpi_us$meses_interpolados, collapse = ", ")`). O índice nesse mês foi reconstruído por **`r diagnosticos_coleta$auditoria_cpi_us$metodo`**, preservando integralmente a inflação acumulada no bimestre.
 
 ---
 
@@ -110,11 +110,11 @@ ntnb_plot_df <- diagnosticos_coleta$auditoria_ntnb$serie_sobreposicao |>
 
 ggplot(ntnb_plot_df, aes(x = date, y = Indice, color = Serie)) +
   geom_line(linewidth = 0.85, alpha = 0.9) +
-  scale_color_manual(values = c("#1B9E77", "#D95F02")) +
+  scale_color_manual(values = c("#308155", "#d68d2a")) +
   labs(
     title = "Auditoria NTNB: IMA-B Oficial (SGS 12466) vs. Cesta Tesouro IPCA+ (4-12a)",
     subtitle = "Base 100 no início da janela de sobreposição (2019-05 a 2023-05)",
-    x = NULL, y = "Índice Nominal (Base 100)", color = NULL
+    x = NULL, y = "Índice Nominal BRL (Base 100)", color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "top")
@@ -135,7 +135,7 @@ Na janela de validação contra o ETF **`XMAG`** (`r format(diagnosticos_coleta$
 
 ```{r fig-audit-mag7, fig.height=4.0, fig.width=9.0}
 p1 <- ggplot(diagnosticos_coleta$auditoria_ex_mag7$serie_omega, aes(x = date, y = omega)) +
-  geom_line(color = "#F28E2B", linewidth = 0.85) +
+  geom_line(color = "#003b77", linewidth = 0.85) +
   scale_y_continuous(labels = percent_format(accuracy = 1)) +
   labs(
     title = "Peso implícito das Mag7 no S&P 500",
@@ -149,7 +149,7 @@ xmag_plot_df <- diagnosticos_coleta$auditoria_ex_mag7$serie_xmag |>
 
 p2 <- ggplot(xmag_plot_df, aes(x = date, y = Indice, color = Serie)) +
   geom_line(linewidth = 0.85) +
-  scale_color_manual(values = c("#4E79A7", "#76B7B2")) +
+  scale_color_manual(values = c("#003b77", "#8594bc")) +
   labs(
     title = "Validação SP500_ex_Mag7 vs. ETF XMAG (2024-2026)",
     x = NULL, y = "Índice USD (Base 100)", color = NULL
@@ -157,16 +157,58 @@ p2 <- ggplot(xmag_plot_df, aes(x = date, y = Indice, color = Serie)) +
   theme_minimal(base_size = 10) +
   theme(legend.position = "top")
 
-gridExtra_ok <- FALSE
 print(p1)
 print(p2)
 ```
 
 ---
 
-## Análise Descritiva em BRL Real (IPCA+)
+## Capitalização de Mercado (*Market Cap*) Global em USD
 
-### Evolução Acumulada da Riqueza Real (Base R\$ 100)
+Para fundamentar o *prior* purista do Black-Litterman ($\Pi = \delta \Sigma w_m$), coletamos diretamente de fontes públicas oficiais a capitalização de mercado negociável em dólares de cada um dos 7 blocos de ativos (excluindo **US T-Bills**, que representam o ativo livre de risco em USD fora dos ativos de risco).
+
+```{r tbl-market-caps}
+mcap_tbl <- market_caps_usd |>
+  transmute(
+    Ativo,
+    `Market Cap (US$ Tri)` = sprintf("%.3f", Market_Cap_USD / 1e12),
+    `Peso w_m (%)`         = percent(Peso_Mkt, accuracy = 0.01),
+    `Data Ref.`            = Data_Ref,
+    Fonte,
+    Metodologia
+  )
+
+knitr::kable(
+  mcap_tbl,
+  row.names = FALSE,
+  align = c("l", "r", "r", "l", "l", "l"),
+  caption = "Capitalização de mercado oficial em USD e pesos de equilíbrio global (w_m)."
+)
+```
+
+```{r fig-market-caps, fig.height=4.0, fig.width=8.6}
+mcap_plot <- market_caps_usd |>
+  mutate(Ativo = factor(Ativo, levels = asset_cols))
+
+ggplot(mcap_plot, aes(x = Ativo, y = Peso_Mkt, fill = Ativo)) +
+  geom_col(width = 0.65) +
+  geom_text(aes(label = percent(Peso_Mkt, accuracy = 0.1)), vjust = -0.4, size = 3.4) +
+  scale_y_continuous(labels = percent_format(accuracy = 1), expand = expansion(mult = c(0, 0.12))) +
+  scale_fill_manual(values = BBM_PALETTE) +
+  labs(
+    title = bquote("Distribuição de Market Cap Global do Universo (" * w[m] * ")"),
+    subtitle = sprintf("Capitalização total coberta: US$ %.2f trilhões", sum(market_caps_usd$Market_Cap_USD) / 1e12),
+    x = NULL, y = "Peso de Equilíbrio (%)"
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "none", axis.text.x = element_text(angle = 20, hjust = 1))
+```
+
+---
+
+## Análise Descritiva em USD Real (CPI+)
+
+### Evolução Acumulada da Riqueza Real (Base US\$ 100)
 
 ```{r fig-wealth, fig.height=5.0, fig.width=9.2}
 wealth_df <- retornos_diarios |>
@@ -176,12 +218,12 @@ wealth_df <- retornos_diarios |>
 
 ggplot(wealth_df, aes(x = date, y = Riqueza_Real, color = Ativo)) +
   geom_line(linewidth = 0.8, alpha = 0.9) +
-  scale_y_log10(labels = label_number(prefix = "R$ ", big.mark = ".", decimal.mark = ",")) +
-  scale_color_manual(values = asset_palette) +
+  scale_y_log10(labels = label_number(prefix = "US$ ", big.mark = ".", decimal.mark = ",")) +
+  scale_color_manual(values = BBM_PALETTE) +
   labs(
-    title = "Evolução de R$ 100 Reais (descontado do IPCA) — Set/2014 a Out/2026",
-    subtitle = "Escala logarítmica; todos os ativos convertidos via PTAX e deflacionados pelo IPCA",
-    x = NULL, y = "Riqueza Real (R$, escala log)", color = NULL
+    title = "Evolução de US$ 100 Reais (descontado do US CPI) — Set/2014 a Out/2026",
+    subtitle = "Escala logarítmica; ativos brasileiros convertidos via PTAX e deflacionados pelo CPI-U dos EUA",
+    x = NULL, y = "Riqueza Real (US$, escala log)", color = NULL
   ) +
   theme_minimal(base_size = 11) +
   theme(legend.position = "bottom")
@@ -205,17 +247,21 @@ tbl_m <- diagnosticos_coleta$resumo_metricas |>
 
 knitr::kable(
   tbl_m,
+  row.names = FALSE,
   align = c("l", rep("r", 8)),
-  caption = "Estatísticas anualizadas em BRL Real (IPCA+), excesso ao CDI real no índice de Sharpe."
+  caption = sprintf(
+    "Estatísticas anualizadas em USD Real (CPI+); Índice de Sharpe medido em excesso a rf = %.1f%% a.a. real USD.",
+    diagnosticos_coleta$rf_real_usd_ref * 100
+  )
 )
 ```
 
-### Matrizes de Correlação em BRL Real (Diária vs. Mensal)
+### Matrizes de Correlação em USD Real (Diária vs. Mensal)
 
-A comparação abaixo ilustra um ponto metodológico central para a matriz de covariância $\Sigma_{\text{fin}}$ do **Black-Litterman**:
+A mudança para o numerário **USD Real** revela exatamente a estrutura econômica esperada pelo CAPM internacional:
 
-1. **Efeito cambial natural:** Como os retornos estão em BRL Real, `SP500_ex_Mag7`, `Mag7` e `US_Bonds` incorporam a correlação negativa histórica entre o dólar (`PTAX`) e os ativos domésticos brasileiros em momentos de estresse fiscal/local.
-2. **Assincronia diária vs. limpeza mensal:** Na frequência diária, feriados distintos e diferenças de horário de fechamento (PTAX 13h, B3 17h/18h, NYSE 18h/17h BRT) atenuam artificialmente a correlação entre ativos Brasil e EUA. Na frequência **mensal**, a correlação verdadeira entre ciclos e *hedge* cambial emerge sem ruído de fuso horário.
+1. **Risco cambial nos ativos brasileiros:** Como agora medimos o risco sob a ótica global em dólar, `CDI` e `NTNB` carregam a volatilidade do câmbio real BRL/USD (~`14,8%` e `19,5%` a.a.) e passam a apresentar **correlação positiva** entre si e com ações globais em momentos de *risk-off*.
+2. **Limpeza da frequência mensal:** Na frequência diária, feriados distintos e fuso horário (PTAX 13h, B3 17h/18h, NYSE 18h/17h BRT) atenuam artificialmente as correlações cruzadas. Na frequência **mensal**, a covariância verdadeira emerge sem ruído de assincronia.
 
 ```{r fig-corr, fig.height=4.8, fig.width=9.5}
 cor_to_df <- function(mat, freq_label) {
@@ -229,8 +275,8 @@ cor_to_df <- function(mat, freq_label) {
 }
 
 cor_df <- bind_rows(
-  cor_to_df(diagnosticos_coleta$cor_diaria, "Correlação Diária (BRL Real)"),
-  cor_to_df(diagnosticos_coleta$cor_mensal, "Correlação Mensal (BRL Real)")
+  cor_to_df(diagnosticos_coleta$cor_diaria, "Correlação Diária (USD Real)"),
+  cor_to_df(diagnosticos_coleta$cor_mensal, "Correlação Mensal (USD Real)")
 )
 
 ggplot(cor_df, aes(x = Var1, y = Var2, fill = Corr)) +
@@ -241,7 +287,7 @@ ggplot(cor_df, aes(x = Var1, y = Var2, fill = Corr)) +
     midpoint = 0, limits = c(-1, 1)
   ) +
   facet_wrap(~ Frequencia) +
-  labs(title = "Matrizes de Correlação em BRL Real: Diária vs. Mensal", x = NULL, y = NULL, fill = "Corr") +
+  labs(title = "Matrizes de Correlação em USD Real: Diária vs. Mensal", x = NULL, y = NULL, fill = "Corr") +
   theme_minimal(base_size = 10.5) +
   theme(
     axis.text.x = element_text(angle = 35, hjust = 1),
@@ -251,17 +297,18 @@ ggplot(cor_df, aes(x = Var1, y = Var2, fill = Corr)) +
 
 ---
 
-## Guia do Arquivo `.rda` Gerado (`data/retornos_brl_real.rda`)
+## Guia do Arquivo `.rda` Gerado (`data/retornos_usd_real.rda`)
 
-O arquivo `data/retornos_brl_real.rda` contém 5 objetos prontos para consumo direto nos próximos módulos do Black-Litterman e ALM:
+O arquivo `data/retornos_usd_real.rda` contém 6 objetos prontos para consumo direto no Black-Litterman Purista e no futuro módulo de ALM:
 
 | Objeto | Classe / Dimensão | Descrição |
 | :--- | :--- | :--- |
-| `retornos_diarios_anualizados` | `data.frame` (`r nrow(retornos_diarios_anualizados)` x `r ncol(retornos_diarios_anualizados)`) | Retornos diários em BRL Real multiplicados por `252` (`colMeans()` = retorno médio a.a.) |
-| `retornos_mensais_anualizados` | `data.frame` (`r nrow(retornos_mensais_anualizados)` x `r ncol(retornos_mensais_anualizados)`) | Retornos mensais em BRL Real multiplicados por `12` (`colMeans()` = retorno médio a.a.) |
-| `retornos_diarios` | `data.frame` (`r nrow(retornos_diarios)` x `r ncol(retornos_diarios)`) | Retornos simples diários em BRL Real ($r_{i,t}^{\text{real}}$; `cov() * 252` = $\Sigma_{\text{anual}}$) |
-| `retornos_mensais` | `data.frame` (`r nrow(retornos_mensais)` x `r ncol(retornos_mensais)`) | Retornos simples mensais em BRL Real ($R_{i,m}^{\text{real}}$; `cov() * 12` = $\Sigma_{\text{anual}}$) |
-| `diagnosticos_coleta` | `list` | Metadados, auditorias (`NTNB`, `SP500_ex_Mag7`), métricas resumo e matrizes `cov` / `cor` |
+| `retornos_diarios_anualizados` | `data.frame` (`r nrow(retornos_diarios_anualizados)` x `r ncol(retornos_diarios_anualizados)`) | Retornos diários em USD Real multiplicados por `252` (`colMeans()` = retorno médio a.a.) |
+| `retornos_mensais_anualizados` | `data.frame` (`r nrow(retornos_mensais_anualizados)` x `r ncol(retornos_mensais_anualizados)`) | Retornos mensais em USD Real multiplicados por `12` (`colMeans()` = retorno médio a.a.) |
+| `retornos_diarios` | `data.frame` (`r nrow(retornos_diarios)` x `r ncol(retornos_diarios)`) | Retornos simples diários em USD Real ($r_{i,t}^{\text{USD real}}$; `cov() * 252` = $\Sigma_{\text{anual}}$) |
+| `retornos_mensais` | `data.frame` (`r nrow(retornos_mensais)` x `r ncol(retornos_mensais)`) | Retornos simples mensais em USD Real ($R_{i,m}^{\text{USD real}}$; `cov() * 12` = $\Sigma_{\text{anual}}$) |
+| `market_caps_usd` | `data.frame` (`r nrow(market_caps_usd)` x `r ncol(market_caps_usd)`) | Capitalização oficial em USD, pesos globais $w_m$ e fontes auditadas |
+| `diagnosticos_coleta` | `list` | Metadados, auditorias (`NTNB`, `SP500_ex_Mag7`, `CPIAUCNS`), `fatores_macro_mensais` e matrizes `cov`/`cor` |
 
 Amostra das primeiras linhas de **`retornos_mensais_anualizados`** (valores anualizados em decimal, ex.: `0.12` = 12% a.a.):
 
@@ -269,5 +316,5 @@ Amostra das primeiras linhas de **`retornos_mensais_anualizados`** (valores anua
 retornos_mensais_anualizados |>
   head(6) |>
   mutate(across(all_of(asset_cols), ~ percent(.x, accuracy = 0.1))) |>
-  knitr::kable(align = c("l", rep("r", 7)))
+  knitr::kable(row.names = FALSE, align = c("l", rep("r", 7)))
 ```

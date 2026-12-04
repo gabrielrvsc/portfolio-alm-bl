@@ -1,7 +1,7 @@
 # ==============================================================================
 # assumptions.yaml
-# Premissas do universo de ativos, parametros Black-Litterman e restricoes.
-# Todas as taxas e retornos estao em base BRL Real (descontado do IPCA).
+# Premissas do universo de ativos, parametros Black-Litterman Purista e
+# restricoes em base USD Real (descontado do US CPI).
 # ==============================================================================
 
 universo:
@@ -13,61 +13,32 @@ universo:
     - Mag7
     - US_Bonds
     - Bitcoin
-  base_monetaria: "BRL Real (descontado do IPCA)"
-  frequencia_cov: "mensal" # "mensal" (padrao, elimina assincronia B3/NYSE) ou "diaria"
-  rf_real: 0.055           # Juro real prospectivo base (CDI real ~ IPCA + 5,5% a.a.)
-
-# Ajuste opcional de risco soberano/credito Brasil calibrado via CDS 5 anos:
-# sigma_sov = sqrt(kappa_fisico * (cds_5y_bps / 10000) * lgd_local)
-# Sigma_adj = Sigma_hist + sigma_sov^2 * (cargas %*% t(cargas))
-risco_soberano_br:
-  ativo: true
-  cds_5y_bps: 160
-  lgd_local: 0.25
-  kappa_fisico: 0.50
-  cargas:
-    CDI: 1.0
-    NTNB: 1.0
-    Bolsa_BR: 0.5
-    SP500_ex_Mag7: 0.0
-    Mag7: 0.0
-    US_Bonds: 0.0
-    Bitcoin: 0.0
+  base_monetaria: "USD Real (descontado do US CPI)"
+  frequencia_cov: "mensal" # "mensal" (padrao, elimina assincronia B3/NYSE/24-7) ou "diaria"
+  rf_real_usd: 0.020       # Juro real prospectivo base em USD (T-Bill / TIPS real ~ CPI + 2,0% a.a.)
+  rf_real_brl_ref: 0.055   # Referencia auxiliar para tabela de leitura em IPCA+ (CDI real BR)
 
 black_litterman:
-  delta: 3.5               # Aversao ao risco de equilibrio de mercado
+  delta: 2.5               # Aversao ao risco agregada de equilibrio global
   tau: 0.05                # Escala de incerteza do prior: Sigma_0 = tau * Sigma
   omega_method: "idzorek"  # "idzorek" (principal, confiancas individuais) ou "he_litterman"
 
-  # Benchmark de equilibrio inicial (w_m):
-  # - "risk_parity": Equal Risk Contribution (ERC) neutro sobre os 7 ativos
-  # - "brl_usd_split": split Brasil/Exterior parametrizado por peso_brl, com ERC intra-bloco
   benchmark:
-    method: "risk_parity"
-    peso_brl: 0.70          # Unico argumento de split no modo "brl_usd_split" (peso_usd = 1 - peso_brl)
-    peso_consumo_brl: 0.65  # Fracao em BRL da 4a candidata (cesta 65% Real / 35% Dolar)
-    ativos_brl:
-      - CDI
-      - NTNB
-      - Bolsa_BR
-    ativos_usd:
-      - SP500_ex_Mag7
-      - Mag7
-      - US_Bonds
-      - Bitcoin
+    method: "market_cap"   # Prior purista de equilibrio ponderado por Market Cap global em USD
 
-  # Views em excesso ao CDI real (valores anuais em decimal)
-  # Bitcoin mantido sem view (neutro no equilibrio) por forcas opostas (juros EUA vs. fiscal global)
+  # Views livres de cambio (spreads locais ou em USD Real sobre juro real curto USD)
+  # Bitcoin mantido sem view (neutro no equilibrio) por forcas opostas
   views:
-    - name: "NTNB_carrego"
-      description: "NTN-B travando carrego real de IPCA + 7,0% a.a. ate o vencimento (+1,50% sobre CDI real)"
+    - name: "NTNB_vs_CDI"
+      description: "NTN-B travando IPCA + 7,0% vs. CDI real de IPCA + 5,5% (+1,50% a.a., spread livre de cambio)"
       picking:
         NTNB: 1.0
+        CDI: -1.0
       expected_excess_return: 0.015
       confidence: 0.75
 
     - name: "Mag7_vs_SP493"
-      description: "Mag7 supera S&P 500 ex-Mag7 em +2,00% a.a. em BRL real (moderado por juro EUA alto)"
+      description: "Mag7 supera S&P 500 ex-Mag7 em +2,00% a.a. em USD real"
       picking:
         Mag7: 1.0
         SP500_ex_Mag7: -1.0
@@ -75,7 +46,7 @@ black_litterman:
       confidence: 0.45
 
     - name: "Bolsa_BR_vs_CDI"
-      description: "Corte gradual de juros no BR favorece Ibovespa vs. CDI (+3,50%), mas politica fiscal gera alta incerteza"
+      description: "Premio de bolsa brasileira sobre CDI (+3,50% a.a., livre de cambio), com alta incerteza fiscal"
       picking:
         Bolsa_BR: 1.0
         CDI: -1.0
@@ -83,19 +54,11 @@ black_litterman:
       confidence: 0.25
 
     - name: "US_Bonds_juros_eua"
-      description: "Juros EUA altos e menor diferencial com BR favorecem US Bonds em BRL real (IPCA + 7,3%), com risco de duration"
+      description: "Normalizacao gradual dos juros reais longos nos EUA favorece Treasuries (+1,50% sobre juro real curto USD, ~CPI + 3,5%)"
       picking:
         US_Bonds: 1.0
-      expected_excess_return: 0.018
+      expected_excess_return: 0.015
       confidence: 0.40
 
 otimizacao:
   long_only: true
-  upper_bounds:
-    CDI: 1.00
-    NTNB: 1.00
-    Bolsa_BR: 0.40
-    SP500_ex_Mag7: 0.50
-    Mag7: 0.25
-    US_Bonds: 0.40
-    Bitcoin: 0.10
