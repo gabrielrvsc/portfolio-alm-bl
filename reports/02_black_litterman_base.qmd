@@ -44,12 +44,14 @@ ativos <- resultados_bl$ativos
 Nesta etapa implementamos a arquitetura **Purista do modelo Black-Litterman** (ainda sem Capital Humano $H_0$ nem Passivo de Consumo $L_0$) sobre a matriz de covariância anualizada **`r resultados_bl$frequencia_cov`** em **USD Real (descontado do US CPI)**, estimada a partir de `data/retornos_usd_real.rda` (`2014-10` a `2026-10`).
 
 ### Fundamentação Teórica do Caminho Purista em USD Real
+
 Na formulação original de Black e Litterman (1992), o *prior* de equilíbrio deriva do CAPM global quando o universo de ativos é ponderado pelo seu **valor de mercado (*Market Cap*)** no numerário do investidor global representativo (**USD**):
 
-* **Zero distorção cambial nem ajuste artificial de CDS:** Medidos em USD Real, `CDI` e `NTNB` incorporam naturalmente a volatilidade do câmbio real BRL/USD (~`14,8%` e `19,5%` a.a.) e passam a ter correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o *prior* gera **prêmios positivos e coerentes** para os 7 ativos sem depender de fatores latentes ad-hoc ou pesos arbitrários Brasil/Exterior.
-* **Onde nasce o *home bias* brasileiro?** Na etapa seguinte (**ALM**), quando plugarmos o passivo de consumo em reais ($L_0$) e o capital humano brasileiro ($H_0$) no mesmo numerário em USD Real, o termo de *hedge* do passivo $+\frac{L_0}{W_{\text{fin}}}\beta_L$ comprará endogenamente `NTNB` e `CDI` para imunizar o consumo no Brasil, enquanto o superávit ($S_0$) permanece investido globalmente segundo o equilíbrio de mercado e as *views*.
+* **Coerência entre *Market Cap* global e numerário (USD Real):** Como a carteira de mercado $w_m$ é majoritariamente global (~97,6% em dólar/ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, `CDI` e `NTNB` carregam naturalmente a volatilidade do câmbio real BRL/USD (`14,9%` e `19,5%` a.a.) e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o *prior* gera **prêmios positivos e economicamente coerentes** para os 7 ativos, dispensando definições arbitrárias de pesos Brasil/Exterior no ponto de partida.
+* **Separação limpa entre equilíbrio global e passivos pessoais (ALM):** Nesta etapa, o modelo captura apenas os prêmios de risco globais e as *views* do investidor. Na etapa seguinte (**ALM**), ao acoplarmos o passivo de consumo em reais ($L_0$) e o capital humano brasileiro ($H_0$) no mesmo numerário em USD Real, o *home bias* brasileiro nascerá endogenamente do termo de *hedge* do passivo ($+\frac{L_0}{W_{\text{fin}}}\beta_L$), comprando `NTNB` e `CDI` para imunizar o consumo no Brasil enquanto o superávit ($S_0$) permanece investido segundo o equilíbrio global e as *views*.
 
 **Parâmetros Gerais**
+
 * **Abordagem de benchmark ativa:** **Market Cap Global em USD** (`market_cap`).
 * **Taxa livre de risco real prospectiva em USD (`rf_real_usd`):** **`r percent(resultados_bl$rf_real_usd, accuracy = 0.01)` a.a.** (T-Bill / TIPS real base, `CPI+`).
 * **Aversão ao risco agregada ($\delta$):** **`r resultados_bl$delta`**.
@@ -63,11 +65,12 @@ Os **retornos de equilíbrio** ($\Pi$) são obtidos via engenharia reversa como 
 $$\Pi = \delta \, \Sigma \, w_m$$
 
 onde:
+
 * $\delta$ (`r resultados_bl$delta`) é o coeficiente de aversão ao risco agregado do mercado;
 * $\Sigma$ é a matriz de covariância anualizada mensal em USD Real;
 * $w_m$ é o vetor de pesos de equilíbrio proporcional ao **Market Cap oficial em USD** de cada ativo.
 
-Economicamentente, $\Pi$ representa exatamente o vetor de **retornos esperados em excesso ao juro real americano (`rf_real_usd`)** que torna o portfólio de mercado $w_m$ eficiente em média–variância — ou seja, sem nenhuma *view*, um investidor irrestrito escolhe segurar exatamente $w_m$. Somando `rf_real_usd` = **`r percent(resultados_bl$rf_real_usd, 0.01)` a.a.**, obtemos os retornos reais totais em **`CPI+`**.
+Economicamente, $\Pi$ representa exatamente o vetor de **retornos esperados em excesso ao juro real americano (`rf_real_usd`)** que torna o portfólio de mercado $w_m$ eficiente em média–variância — ou seja, sem nenhuma *view*, um investidor irrestrito escolhe segurar exatamente $w_m$. Somando `rf_real_usd` = **`r percent(resultados_bl$rf_real_usd, 0.01)` a.a.**, obtemos os retornos reais totais em **`CPI+`**.
 
 ```{r tbl-premissas-wm}
 df_wm <- data.frame(
@@ -101,6 +104,7 @@ As visões subjetivas do investidor sobre os retornos esperados (em excesso ao j
 $$Q = P \mu + \epsilon, \qquad \epsilon \sim \mathcal{N}(0, \Omega)$$
 
 onde:
+
 * **$P$ (*Pick Matrix*, $k \times n$):** indica quais ativos participam de cada *view* $k$ (`+1` e `-1` para *views* relativas entre dois ativos; `1` para *views* absolutas em um único ativo).
 * **$Q$ (Vetor de *Views*, $k \times 1$):** especifica o retorno esperado ou diferencial de retorno associado a cada linha de $P$.
 * **$\Omega$ (Matriz de Incerteza das *Views*, $k \times k$ diagonal):** captura a variância do erro $\epsilon_k$ em torno de cada *view*. No método principal adotado aqui — **Idzorek (2005)** — cada *view* recebe uma **confiança intuitiva $c_k \in (0\%, 100\%)$**, convertida diretamente em variância pela fórmula fechada:
@@ -351,6 +355,7 @@ ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
 ```
 
 ### Sensibilidade à Aversão ao Risco ($\delta$)
+
 * **Painel A (Preferência do investidor $\delta_{\text{inv}}$):** Mantendo $\Pi$ e $\mu_{\text{BL}}$ fixos no equilíbrio ($\delta_{\text{mkt}} = `r resultados_bl$delta`$), maior $\delta_{\text{inv}}$ reduz alocação em renda variável e `Bitcoin` em favor de `US_Bonds` e `NTNB`.
 * **Painel B (Escala de equilíbrio $\delta_{\text{mkt}}$):** Recalculando $\Pi = \delta \Sigma w_m$, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a $\delta$.
 
