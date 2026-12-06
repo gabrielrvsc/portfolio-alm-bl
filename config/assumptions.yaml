@@ -1,0 +1,64 @@
+# ==============================================================================
+# assumptions.yaml
+# Premissas do universo de ativos, parametros Black-Litterman Purista e
+# restricoes em base USD Real (descontado do US CPI).
+# ==============================================================================
+
+universo:
+  ativos:
+    - CDI
+    - NTNB
+    - Bolsa_BR
+    - SP500_ex_Mag7
+    - Mag7
+    - US_Bonds
+    - Bitcoin
+  base_monetaria: "USD Real (descontado do US CPI)"
+  frequencia_cov: "mensal" # "mensal" (padrao, elimina assincronia B3/NYSE/24-7) ou "diaria"
+  rf_real_usd: 0.020       # Juro real prospectivo base em USD (T-Bill / TIPS real ~ CPI + 2,0% a.a.)
+  rf_real_brl_ref: 0.055   # Referencia auxiliar para tabela de leitura em IPCA+ (CDI real BR)
+
+black_litterman:
+  delta: 2.5               # Aversao ao risco agregada de equilibrio global
+  tau: 0.05                # Escala de incerteza do prior: Sigma_0 = tau * Sigma
+  omega_method: "idzorek"  # "idzorek" (principal, confiancas individuais) ou "he_litterman"
+
+  benchmark:
+    method: "market_cap"   # Prior purista de equilibrio ponderado por Market Cap global em USD
+
+  # Views livres de cambio (spreads locais ou em USD Real sobre juro real curto USD)
+  # Bitcoin mantido sem view (neutro no equilibrio) por forcas opostas
+  views:
+    - name: "NTNB_vs_CDI"
+      description: "NTN-B travando IPCA + 7,0% vs. CDI real de IPCA + 5,5% (+1,50% a.a., spread livre de cambio)"
+      picking:
+        NTNB: 1.0
+        CDI: -1.0
+      expected_excess_return: 0.015
+      confidence: 0.75
+
+    - name: "Mag7_vs_SP493"
+      description: "Mag7 supera S&P 500 ex-Mag7 em +2,00% a.a. em USD real"
+      picking:
+        Mag7: 1.0
+        SP500_ex_Mag7: -1.0
+      expected_excess_return: 0.020
+      confidence: 0.45
+
+    - name: "Bolsa_BR_vs_CDI"
+      description: "Premio de bolsa brasileira sobre CDI (+3,50% a.a., livre de cambio), com alta incerteza fiscal"
+      picking:
+        Bolsa_BR: 1.0
+        CDI: -1.0
+      expected_excess_return: 0.035
+      confidence: 0.25
+
+    - name: "US_Bonds_juros_eua"
+      description: "Normalizacao gradual dos juros reais longos nos EUA favorece Treasuries (+1,50% sobre juro real curto USD, ~CPI + 3,5%)"
+      picking:
+        US_Bonds: 1.0
+      expected_excess_return: 0.015
+      confidence: 0.40
+
+otimizacao:
+  long_only: true

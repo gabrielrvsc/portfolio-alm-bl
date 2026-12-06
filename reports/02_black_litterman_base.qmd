@@ -1,0 +1,400 @@
+---
+title: "Modelo Black-Litterman Purista em USD Real (Sem ALM)"
+subtitle: "Etapa 2 — Equilíbrio Global por Market Cap, Views Livres de Câmbio, Posterior e Sensibilidades"
+author: "Projeto portfolio-alm-bl"
+date: today
+lang: pt-BR
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-summary: "Mostrar código"
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(scales)
+library(knitr)
+
+bl_rda <- if (file.exists("data/resultados_bl_base.rda")) {
+  "data/resultados_bl_base.rda"
+} else {
+  "../data/resultados_bl_base.rda"
+}
+load(bl_rda)
+
+utils_path <- if (file.exists("R/00_utils.R")) "R/00_utils.R" else "../R/00_utils.R"
+source(utils_path)
+
+ativos <- resultados_bl$ativos
+```
+
+## Premissas, *Market Cap* Global e Retornos de Equilíbrio ($\Pi$)
+
+Nesta etapa implementamos a arquitetura **Purista do modelo Black-Litterman** (ainda sem Capital Humano $H_0$ nem Passivo de Consumo $L_0$) sobre a matriz de covariância anualizada **`r resultados_bl$frequencia_cov`** em **USD Real (descontado do US CPI)**, estimada a partir de `data/retornos_usd_real.rda` (`2014-10` a `2026-10`).
+
+### Fundamentação Teórica do Caminho Purista em USD Real
+
+Na formulação original de Black e Litterman (1992), o *prior* de equilíbrio deriva do CAPM global quando o universo de ativos é ponderado pelo seu **valor de mercado (*Market Cap*)** no numerário do investidor global representativo (**USD**):
+
+* **Coerência entre *Market Cap* global e numerário (USD Real):** Como a carteira de mercado $w_m$ é majoritariamente global (~97,6% em dólar/ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, `CDI` e `NTNB` carregam naturalmente a volatilidade do câmbio real BRL/USD (`14,9%` e `19,5%` a.a.) e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o *prior* gera **prêmios positivos e economicamente coerentes** para os 7 ativos, dispensando definições arbitrárias de pesos Brasil/Exterior no ponto de partida.
+* **Separação limpa entre equilíbrio global e passivos pessoais (ALM):** Nesta etapa, o modelo captura apenas os prêmios de risco globais e as *views* do investidor. Na etapa seguinte (**ALM**), ao acoplarmos o passivo de consumo em reais ($L_0$) e o capital humano brasileiro ($H_0$) no mesmo numerário em USD Real, o *home bias* brasileiro nascerá endogenamente do termo de *hedge* do passivo ($+\frac{L_0}{W_{\text{fin}}}\beta_L$), comprando `NTNB` e `CDI` para imunizar o consumo no Brasil enquanto o superávit ($S_0$) permanece investido segundo o equilíbrio global e as *views*.
+
+**Parâmetros Gerais**
+
+* **Abordagem de benchmark ativa:** **Market Cap Global em USD** (`market_cap`).
+* **Taxa livre de risco real prospectiva em USD (`rf_real_usd`):** **`r percent(resultados_bl$rf_real_usd, accuracy = 0.01)` a.a.** (T-Bill / TIPS real base, `CPI+`).
+* **Aversão ao risco agregada ($\delta$):** **`r resultados_bl$delta`**.
+* **Escala de incerteza do *prior* ($\tau$):** **`r resultados_bl$tau`** ($\Sigma_0 = \tau \Sigma$).
+* **Método principal de $\Omega$ selecionado no YAML:** **`r resultados_bl$omega_method`** (comparado lado a lado com o método de **He-Litterman**).
+
+### Benchmark Escolhido (*Market Cap* Global) e Retornos de Equilíbrio
+
+Os **retornos de equilíbrio** ($\Pi$) são obtidos via engenharia reversa como o produto do parâmetro de aversão ao risco, da matriz de covariância anualizada e do vetor de pesos de capitalização de mercado ($w_m$):
+
+$$\Pi = \delta \, \Sigma \, w_m$$
+
+onde:
+
+* $\delta$ (`r resultados_bl$delta`) é o coeficiente de aversão ao risco agregado do mercado;
+* $\Sigma$ é a matriz de covariância anualizada mensal em USD Real;
+* $w_m$ é o vetor de pesos de equilíbrio proporcional ao **Market Cap oficial em USD** de cada ativo.
+
+Economicamente, $\Pi$ representa exatamente o vetor de **retornos esperados em excesso ao juro real americano (`rf_real_usd`)** que torna o portfólio de mercado $w_m$ eficiente em média–variância — ou seja, sem nenhuma *view*, um investidor irrestrito escolhe segurar exatamente $w_m$. Somando `rf_real_usd` = **`r percent(resultados_bl$rf_real_usd, 0.01)` a.a.**, obtemos os retornos reais totais em **`CPI+`**.
+
+```{r tbl-premissas-wm}
+df_wm <- data.frame(
+  Ativo            = ativos,
+  Market_Cap_Tri   = sprintf("%.2f", resultados_bl$market_caps_usd$Market_Cap_USD / 1e12),
+  Peso_Equilibrio  = percent(unname(as.numeric(resultados_bl$w_m)), accuracy = 0.01),
+  Contrib_Risco    = percent(unname(as.numeric(resultados_bl$risk_contributions_wm)), accuracy = 0.01),
+  Vol_USD_Real_aa  = percent(unname(sqrt(diag(resultados_bl$Sigma))), accuracy = 0.01),
+  Pi_Excesso_aa    = percent(unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
+  Pi_Total_Real_aa = percent(resultados_bl$rf_real_usd + unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
+  row.names        = NULL,
+  stringsAsFactors = FALSE
+)
+knitr::kable(
+  df_wm,
+  row.names = FALSE,
+  col.names = c("Ativo", "Market Cap (US$ Tri)", "Peso Market Cap (w_m)", "Contrib. Risco", "Vol USD Real (Σ)", "Ret. Equilíbrio Exc. (Π)", "Ret. Equilíbrio (CPI+)"),
+  align = c("l", "r", "r", "r", "r", "r", "r"),
+  caption = "Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+."
+)
+```
+
+---
+
+## *Views* do Investidor ($P, Q, \Omega$) e Posterior ($\mu_{\text{BL}}, \Sigma_{\text{BL}}$)
+
+### Especificação das *Views* ($P$, $Q$ e $\Omega$ sob Idzorek)
+
+As visões subjetivas do investidor sobre os retornos esperados (em excesso ao juro real americano) são formalizadas pelo sistema linear estocástico:
+
+$$Q = P \mu + \epsilon, \qquad \epsilon \sim \mathcal{N}(0, \Omega)$$
+
+onde:
+
+* **$P$ (*Pick Matrix*, $k \times n$):** indica quais ativos participam de cada *view* $k$ (`+1` e `-1` para *views* relativas entre dois ativos; `1` para *views* absolutas em um único ativo).
+* **$Q$ (Vetor de *Views*, $k \times 1$):** especifica o retorno esperado ou diferencial de retorno associado a cada linha de $P$.
+* **$\Omega$ (Matriz de Incerteza das *Views*, $k \times k$ diagonal):** captura a variância do erro $\epsilon_k$ em torno de cada *view*. No método principal adotado aqui — **Idzorek (2005)** — cada *view* recebe uma **confiança intuitiva $c_k \in (0\%, 100\%)$**, convertida diretamente em variância pela fórmula fechada:
+  $$\Omega_{kk}^{\text{Idz}} = \frac{1 - c_k}{c_k} \cdot \tau \left(p_k \, \Sigma \, p_k^\top\right)$$
+  Assim, $c_k \to 0\%$ implica $\Omega_{kk} \to \infty$ (zero convicção, mantendo a carteira no equilíbrio), $c_k \to 100\%$ implica $\Omega_{kk} \to 0$ (certeza absoluta) e $c_k = 50\%$ reproduz exatamente o caso padrão de He-Litterman ($\Omega_{kk}^{\text{HL}} = \tau \, p_k \Sigma p_k^\top$).
+
+**Elegância crucial das *views* locais sem aposta cambial:** Mesmo rodando o motor em USD Real, a premissa de travar a NTN-B em `IPCA + 7,0%` frente a um CDI real de `IPCA + 5,5%` entra como *view* relativa **`NTNB - CDI = +1,50% a.a.`**. Como ambos carregam exatamente o mesmo fator cambial BRL/USD, o câmbio cancela identicamente ($R_{\text{NTNB}}^{\text{USD}} - R_{\text{CDI}}^{\text{USD}} \equiv R_{\text{NTNB}}^{\text{BRL}} - R_{\text{CDI}}^{\text{BRL}}$) — e a variância $p_k \Sigma p_k^\top$ enxerga apenas a volatilidade doméstica de *duration* (**`r percent(sqrt(as.numeric(t(resultados_bl$views$P[1,]) %*% resultados_bl$Sigma %*% resultados_bl$views$P[1,])), 0.1)` a.a.**), com zero ruído de câmbio! O mesmo vale para **`Bolsa_BR - CDI` (`+3,50%`)**, **`Mag7 - SP500_ex_Mag7` (`+2,00%`)** e **`US_Bonds` (`+1,50%`)**. O `Bitcoin` é mantido intencionalmente **sem *view*** (neutro no equilíbrio).
+
+```{r tbl-pick-matrix}
+v_obj <- resultados_bl$views
+p_df <- as.data.frame(v_obj$P, row.names = NULL) |>
+  mutate(
+    View = v_obj$view_names,
+    .before = 1L
+  ) |>
+  mutate(
+    `Q (Excesso)` = percent(v_obj$Q, accuracy = 0.01)
+  )
+knitr::kable(
+  p_df,
+  row.names = FALSE,
+  digits = 1,
+  align = c("l", rep("r", ncol(v_obj$P) + 1L)),
+  caption = "Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos esperados Q."
+)
+```
+
+```{r tbl-views}
+pi_view_eq <- as.numeric(v_obj$P %*% resultados_bl$Pi)
+df_views <- data.frame(
+  View             = v_obj$view_names,
+  Descricao        = v_obj$descriptions,
+  Eq_PPi           = percent(pi_view_eq, accuracy = 0.01),
+  Q_Excesso        = percent(v_obj$Q, accuracy = 0.01),
+  Confianca_Idz    = percent(v_obj$confidences, accuracy = 1),
+  Desvio_Omega_Idz = percent(unname(sqrt(diag(resultados_bl$Omega_id))), accuracy = 0.01),
+  Desvio_Omega_HL  = percent(unname(sqrt(diag(resultados_bl$Omega_hl))), accuracy = 0.01),
+  row.names        = NULL,
+  stringsAsFactors = FALSE
+)
+knitr::kable(
+  df_views,
+  row.names = FALSE,
+  col.names = c("View", "Descrição", "Equilíbrio (P Π)", "Q (Excesso)", "Confiança (c_k)", "σ(Ω) Idzorek", "σ(Ω) He-Litterman"),
+  align = c("l", "l", "r", "r", "r", "r", "r"),
+  caption = "Resumo econômico das views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω."
+)
+```
+
+### Comparação: Equilíbrio ($\Pi$) vs. Posterior ($\mu_{\text{BL}}$)
+
+Pelo teorema de Bayes sob normalidade conjugada, combinamos o *prior* de equilíbrio $\mu \sim \mathcal{N}(\Pi, \tau\Sigma)$ com a verossimilhança das *views* $Q \mid \mu \sim \mathcal{N}(P\mu, \Omega)$, obtendo o vetor posterior $\mu_{\text{BL}}$ e a covariância preditiva $\Sigma_{\text{BL}}$:
+
+$$\mu_{\text{BL}} = \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1} \left[ (\tau \Sigma)^{-1}\Pi + P^\top \Omega^{-1} Q \right] = \Pi + \tau \Sigma P^\top (\tau P \Sigma P^\top + \Omega)^{-1}(Q - P\Pi)$$
+$$\Sigma_{\text{BL}} = \Sigma + \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1}$$
+
+```{r fig-pi-vs-bl, fig.height=4.4, fig.width=9.0}
+ret_plot_df <- resultados_bl$tabela_retornos |>
+  select(
+    Ativo,
+    `Equilíbrio (Π)`    = Pi_Total_Real,
+    `BL (Idzorek)`      = Mu_BL_Idz_Real,
+    `BL (He-Litterman)` = Mu_BL_HL_Real
+  ) |>
+  pivot_longer(-Ativo, names_to = "Modelo", values_to = "Retorno_Real") |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Modelo = factor(Modelo, levels = c("Equilíbrio (Π)", "BL (Idzorek)", "BL (He-Litterman)"))
+  )
+
+ggplot(ret_plot_df, aes(x = Ativo, y = Retorno_Real, fill = Modelo)) +
+  geom_col(position = position_dodge(width = 0.78), width = 0.7) +
+  geom_hline(yintercept = resultados_bl$rf_real_usd, linetype = "dashed", color = "#58595b") +
+  annotate("text", x = 0.6, y = resultados_bl$rf_real_usd + 0.003,
+           label = paste0("rf Real USD = ", percent(resultados_bl$rf_real_usd, 0.1)),
+           hjust = 0, size = 3.2, color = "#58595b") +
+  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+  scale_fill_manual(values = c("#8594bc", "#003b77", "#308155")) +
+  labs(
+    title = "Retornos Reais Esperados em USD (CPI+ a.a.): Equilíbrio (Market Cap) vs. Black-Litterman",
+    x = NULL, y = "Retorno Real Esperado em USD (a.a.)", fill = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top", axis.text.x = element_text(angle = 20, hjust = 1))
+```
+
+```{r tbl-retornos-completos}
+is_idz <- identical(resultados_bl$omega_method, "idzorek")
+tbl_ret <- resultados_bl$tabela_retornos |>
+  transmute(
+    Ativo,
+    `Equilíbrio Exc. (Π)` = percent(Pi_Excesso, 0.01),
+    `Posterior Idz. Exc.` = percent(Mu_BL_Idz_Excesso, 0.01),
+    `Posterior HL Exc.`   = percent(Mu_BL_HL_Excesso, 0.01),
+    `Equilíbrio (CPI+)`   = percent(Pi_Total_Real, 0.01),
+    `Posterior (CPI+)`    = percent(if (is_idz) Mu_BL_Idz_Real else Mu_BL_HL_Real, 0.01),
+    `Equiv. IPCA+ (ref.)` = percent(Mu_BL_Equiv_IPCA, 0.01),
+    `Vol Amostral (Σ)`    = percent(Vol_Amostral_aa, 0.01),
+    `Vol Post. (Σ_BL)`    = percent(Vol_Posterior_aa, 0.01)
+  )
+knitr::kable(
+  tbl_ret,
+  row.names = FALSE,
+  align = c("l", rep("r", 8)),
+  caption = sprintf(
+    "Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: %s), coluna auxiliar equivalente em IPCA+ (CDI real = %.1f%%) e volatilidades.",
+    resultados_bl$omega_method, resultados_bl$rf_real_brl_ref * 100
+  )
+)
+```
+
+*(Nota de leitura: a coluna `Equiv. IPCA+ (ref.)` apenas traduz o diferencial $\mu_{\text{BL}}(i) - \mu_{\text{BL}}(\text{CDI})$ somando-o ao CDI real prospectivo de `r percent(resultados_bl$rf_real_brl_ref, 0.1)`, sem alterar o cálculo do modelo.)*
+
+---
+
+## Carteiras Ótimas de Referência (Sem ALM)
+
+A partir dos retornos posteriores $\mu_{\text{BL}}$ e da covariância preditiva $\Sigma_{\text{BL}}$, resolvemos o problema clássico de utilidade média–variância para a aversão ao risco $\delta = `r resultados_bl$delta`$:
+
+$$\max_{w} \ \mu_{\text{BL}}^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w \quad \Longleftrightarrow \quad \min_{w} \ \frac{1}{2} w^\top (\delta \Sigma_{\text{BL}}) w - \mu_{\text{BL}}^\top w$$
+
+sujeito à restrição orçamentária $\mathbf{1}^\top w = 1$ (e, no caso *long-only*, às desigualdades $w_i \ge 0$ para todo $i$).
+
+* **Solução Analítica Irrestrita (`BL_Irrestrito`):** quando não impomos $w_i \ge 0$, o problema tem solução fechada via multiplicador de Lagrange ($\lambda = \frac{\mathbf{1}^\top \Sigma_{\text{BL}}^{-1}\mu_{\text{BL}} - \delta}{\mathbf{1}^\top \Sigma_{\text{BL}}^{-1}\mathbf{1}}$), dada por $w^* = \frac{1}{\delta}\Sigma_{\text{BL}}^{-1}(\mu_{\text{BL}} - \lambda\mathbf{1})$. Como aplicamos a *view* relativa forte **`NTNB - CDI = +1,50%`** e ambos são altamente correlacionados em USD (`0,96`), a solução irrestrita opera alavancada comprando `NTNB` e financiando com venda de `CDI`.
+* **Programação Quadrática (`quadprog::solve.QP`):** quando impomos a restrição *long-only* ($w_i \ge 0$), passamos diretamente $D_{\text{mat}} = \delta \Sigma_{\text{BL}}$ e $d_{\text{vec}} = \mu_{\text{BL}}$ ao otimizador quadrático. Maximizar utilidade via $\delta$ cria a ponte direta para a decomposição fechada do superávit na Etapa 3 (ALM).
+
+Comparamos abaixo as 4 carteiras (usando **`r resultados_bl$omega_method`** como calibração principal):
+
+1. **`Equilibrio_wm`**: portfólio global neutro ponderado por *Market Cap* em USD.
+2. **`BL_Irrestrito`**: solução fechada analítica via multiplicador de Lagrange (permite posições vendidas).
+3. **`BL_LongOnly`**: otimização quadrática via `quadprog::solve.QP` com $w_i \ge 0$.
+4. **`r if (identical(resultados_bl$omega_method, "idzorek")) "\x60BL_HeLitterman_LongOnly\x60" else "\x60BL_Idzorek_LongOnly\x60"`**: `quadprog` *long-only* pelo método alternativo de $\Omega$ para comparação direta.
+
+```{r fig-pesos-carteiras, fig.height=4.6, fig.width=9.2}
+pesos_long <- resultados_bl$pesos_df |>
+  pivot_longer(-Carteira, names_to = "Ativo", values_to = "Peso") |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Carteira = factor(Carteira, levels = resultados_bl$pesos_df$Carteira)
+  )
+
+ggplot(pesos_long, aes(x = Carteira, y = Peso, fill = Ativo)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.72) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_fill_manual(values = BBM_PALETTE) +
+  labs(
+    title = bquote("Alocação Ótima por Estratégia (Black-Litterman Purista em USD Real, Sem ALM)"),
+    x = NULL, y = "Peso na Carteira (%)", fill = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom", axis.text.x = element_text(angle = 15, hjust = 1))
+```
+
+```{r tbl-pesos-e-metricas}
+tbl_p <- resultados_bl$pesos_df |>
+  mutate(across(-Carteira, ~ percent(.x, accuracy = 0.1)))
+knitr::kable(tbl_p, row.names = FALSE, align = c("l", rep("r", length(ativos))),
+             caption = "Pesos ótimos (%) em cada carteira de referência.")
+
+tbl_met <- resultados_bl$metricas_df |>
+  transmute(
+    Carteira,
+    `Ret. Excesso (a.a.)` = percent(Retorno_Excesso_aa, 0.01),
+    `Ret. Real (CPI+)`    = percent(Retorno_Real_aa, 0.01),
+    `Volatilidade (a.a.)` = percent(Volatilidade_aa, 0.01),
+    `Sharpe Real (USD)`   = sprintf("%.3f", Sharpe_Real),
+    `Peso Máx`            = percent(Peso_Max, 0.1),
+    `Peso Mín`            = percent(Peso_Min, 0.1)
+  )
+knitr::kable(tbl_met, row.names = FALSE, align = c("l", rep("r", 6)),
+             caption = "Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal).")
+```
+
+Observe o resultado conceitualmente cristalino: antes de inserir o passivo de consumo em reais (ALM), a carteira `BL_LongOnly` mantém cerca de **`r percent(sum(resultados_bl$carteiras$BL_LongOnly[c("SP500_ex_Mag7", "Mag7", "US_Bonds", "Bitcoin")]), 0.1)`** no bloco internacional/global — e a pequena fatia adicional de `NTNB` vem estritamente da convicção na *view* `NTNB - CDI = +1,50%` (e do *spillover* da *view* `Bolsa_BR - CDI`). Na Etapa 3, o ALM adicionará a proteção do consumo em BRL como um segundo vetor aditivo e transparente.
+
+---
+
+## Análises de Sensibilidade (Testes Didáticos)
+
+### Sensibilidade à *View* Relativa $Q_2$ (`Mag7` vs. `SP500_ex_Mag7`)
+Variamos $Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]$ de `-4%` a `+6%` a.a. mantendo as demais *views* constantes, observando a migração contínua de retorno posterior e peso *long-only* entre os dois blocos americanos (os pontos `X` mostram o equilíbrio $\Pi$ / $w_m$ sem *views*).
+
+```{r fig-sens-q, fig.height=5.2, fig.width=8.8}
+q_df <- resultados_bl$sensibilidade_Q |>
+  filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
+  select(Q2, Ativo, `Retorno Posterior (Excesso)` = Mu_BL_Excesso, `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
+  pivot_longer(-c(Q2, Ativo), names_to = "Metrica", values_to = "Valor")
+
+q_eq <- unname(resultados_bl$Pi["Mag7"] - resultados_bl$Pi["SP500_ex_Mag7"])
+eq_pts <- data.frame(
+  Q2 = q_eq,
+  Ativo = c("Mag7", "SP500_ex_Mag7", "Mag7", "SP500_ex_Mag7"),
+  Metrica = rep(c("Retorno Posterior (Excesso)", "Peso Ótimo (Long-Only)"), each = 2),
+  Valor = unname(c(
+    resultados_bl$Pi["Mag7"], resultados_bl$Pi["SP500_ex_Mag7"],
+    resultados_bl$w_m["Mag7"], resultados_bl$w_m["SP500_ex_Mag7"]
+  ))
+)
+
+ggplot(q_df, aes(x = Q2, y = Valor, color = Ativo)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  geom_point(data = eq_pts, aes(x = Q2, y = Valor, color = Ativo), shape = 4, size = 3.5, stroke = 1.2) +
+  geom_vline(xintercept = resultados_bl$views$Q[2], linetype = "dashed", color = "#58595b") +
+  facet_wrap(~ Metrica, ncol = 1, scales = "free_y") +
+  scale_x_continuous(labels = percent_format(accuracy = 1)) +
+  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+  scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
+  labs(
+    title = bquote("Sensibilidade à View Relativa" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"),
+    subtitle = bquote("Linha tracejada =" ~ Q[2] ~ "do YAML; X = ponto implícito de equilíbrio (" * Pi * "," ~ w[m] * ")"),
+    x = bquote("Spread esperado" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"), y = NULL, color = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top")
+```
+
+### Sensibilidade à Confiança / Incerteza ($c_2$) na *View* `Mag7` vs. `SP500_ex_Mag7`
+Mantendo o *spread* esperado fixo em $Q_2 = +2{,}00\%$ a.a. (e todas as demais *views* constantes), variamos a confiança de Idzorek $c_2$ de **0%** (incerteza máxima, $\sigma(\Omega_2) \to \infty$, mantendo a dupla próxima ao equilíbrio) até **99%** (certeza quase absoluta, $\sigma(\Omega_2) \to 0$, levando o diferencial posterior exatamente para $+2{,}00\%$).
+
+```{r fig-sens-incerteza, fig.height=5.2, fig.width=8.8}
+inc_df <- resultados_bl$sensibilidade_incerteza |>
+  filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
+  select(Confianca_c2, Ativo,
+         `Retorno Posterior (Excesso)` = Mu_BL_Excesso,
+         `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
+  pivot_longer(-c(Confianca_c2, Ativo), names_to = "Metrica", values_to = "Valor")
+
+c2_pct <- sprintf("%.0f%%", resultados_bl$views$confidences[2] * 100)
+q2_pct <- sprintf("%+.1f%% a.a.", resultados_bl$views$Q[2] * 100)
+
+ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
+  geom_line(linewidth = 1) +
+  geom_point(size = 2) +
+  geom_vline(xintercept = resultados_bl$views$confidences[2], linetype = "dashed", color = "#58595b") +
+  facet_wrap(~ Metrica, ncol = 1, scales = "free_y") +
+  scale_x_continuous(labels = percent_format(accuracy = 1)) +
+  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+  scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
+  labs(
+    title = bquote("Sensibilidade à Confiança / Incerteza (" * c[2] * ") na View Mag7 - SP500_ex_Mag7"),
+    subtitle = bquote("Linha tracejada = confiança base do YAML (" * .(c2_pct) * ");" ~ Q[2] ~ "fixo em" ~ .(q2_pct)),
+    x = bquote("Confiança" ~ c[2] ~ "(menor" ~ c[2] ~ "= maior incerteza em" ~ Omega * ")"),
+    y = NULL, color = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top")
+```
+
+### Sensibilidade à Aversão ao Risco ($\delta$)
+
+* **Painel A (Preferência do investidor $\delta_{\text{inv}}$):** Mantendo $\Pi$ e $\mu_{\text{BL}}$ fixos no equilíbrio ($\delta_{\text{mkt}} = `r resultados_bl$delta`$), maior $\delta_{\text{inv}}$ reduz alocação em renda variável e `Bitcoin` em favor de `US_Bonds` e `NTNB`.
+* **Painel B (Escala de equilíbrio $\delta_{\text{mkt}}$):** Recalculando $\Pi = \delta \Sigma w_m$, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a $\delta$.
+
+```{r fig-sens-delta, fig.height=6.0, fig.width=9.0}
+d_inv_df <- resultados_bl$sens_delta_inv |>
+  transmute(delta, Ativo, Valor = Peso_LongOnly,
+            Painel = "A. Pesos Ótimos vs. Aversão ao Risco do Investidor (posterior fixo)")
+
+d_mkt_df <- resultados_bl$sens_delta_mkt |>
+  transmute(delta, Ativo, Valor = Mu_BL_Excesso,
+            Painel = "B. Retorno Posterior (Excesso) vs. Aversão ao Risco de Equilíbrio")
+
+d_plot <- bind_rows(d_inv_df, d_mkt_df) |>
+  mutate(Ativo = factor(Ativo, levels = ativos))
+
+ggplot(d_plot, aes(x = delta, y = Valor, color = Ativo)) +
+  geom_line(linewidth = 0.95) +
+  geom_point(size = 1.8) +
+  geom_vline(xintercept = resultados_bl$delta, linetype = "dashed", color = "#58595b") +
+  facet_wrap(~ Painel, ncol = 1, scales = "free_y") +
+  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+  scale_color_manual(values = BBM_PALETTE) +
+  labs(
+    title = bquote("Sensibilidade ao Parâmetro de Aversão ao Risco (" * delta * ")"),
+    subtitle = bquote("Linha tracejada =" ~ delta ~ "base do YAML (" * .(sprintf("%.1f", resultados_bl$delta)) * ")"),
+    x = bquote("Aversão ao risco (" * delta * ")"), y = NULL, color = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+---
+
+## Validações Numéricas e Ponte para o ALM
+
+Todas as invariantes matemáticas foram verificadas automaticamente em `R/02_black_litterman_base.R`:
+
+* **Equivalência entre forma de precisão e forma de Kalman/Woodbury:** diferença máxima absoluta = **`r formatC(resultados_bl$validacoes$max_diff_prec_vs_woodbury, format = "e", digits = 2)`**.
+* **Reversão exata de $w_m$ (*Market Cap*) sem *views* (analítico):** erro máximo = **`r formatC(resultados_bl$validacoes$erro_reversao_wm_irrestrito, format = "e", digits = 2)`**.
+* **Reversão exata de $w_m$ (*Market Cap*) sem *views* (`quadprog`):** erro máximo = **`r formatC(resultados_bl$validacoes$erro_reversao_wm_qp, format = "e", digits = 2)`**.
+
+O arquivo **`data/resultados_bl_base.rda`** fica salvo com $\mu_{\text{BL}}$ e $\Sigma_{\text{BL}}$ em USD Real, pronto para acoplarmos a **Etapa 3 (ALM)**: nela, o fator `r_brl_usd_real` já armazenado em `fatores_macro_mensais` permitirá expressar o Passivo de Consumo brasileiro ($L_0$) e o Capital Humano ($H_0$) diretamente em USD Real, fazendo a alocação doméstica (`NTNB` e `CDI`) emergir exatamente da imunização das obrigações do investidor brasileiro.
