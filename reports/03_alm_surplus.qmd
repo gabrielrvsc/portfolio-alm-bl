@@ -1,0 +1,403 @@
+---
+title: "Personal ALM & Surplus Black-Litterman em USD Real"
+subtitle: "Etapa 3 — Balanço Patrimonial Ampliado, Capital Humano (Salário vs. Empreender), J-Curve e Otimização Restrita"
+author: "Projeto portfolio-alm-bl"
+date: today
+lang: pt-BR
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    code-summary: "Mostrar código"
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+```{r setup}
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(scales)
+library(knitr)
+
+alm_rda <- if (file.exists("data/resultados_alm.rda")) {
+  "data/resultados_alm.rda"
+} else {
+  "../data/resultados_alm.rda"
+}
+load(alm_rda)
+
+utils_path <- if (file.exists("R/00_utils.R")) "R/00_utils.R" else "../R/00_utils.R"
+source(utils_path)
+
+ativos <- resultados_alm$ativos
+bal_base <- resultados_alm$config$balanco_base
+```
+
+## Balanço Patrimonial Ampliado e Regimes Profissionais
+
+Nesta etapa conectamos o motor **Black-Litterman Purista em USD Real** (Etapa 2, `BL_LongOnly` e $\mu_{\text{BL}}, \Sigma_{\text{BL}}$) ao **balanço econômico pessoal (ALM)** do investidor brasileiro. Todos os parâmetros financeiros e profissionais ficam isolados e alteráveis em `config/alm_scenarios.yaml`.
+
+### Definição Econômica de $L_0$, $H_0$, Superávit $S_0$ e *J-Curve*
+
+O balanço ampliado combina ativos e passivos explícitos e implícitos expressos em **R\$ reais de hoje** (convertidos em razões adimensionais $h = H_0/W_{\text{fin}}$, $l = L_0/W_{\text{fin}}$ e $s = S_0/W_{\text{fin}}$ para operar de forma invariante no motor em USD Real):
+
+$$L_0 = \sum_{t=1}^{T_L} \frac{w_{\text{BRL}}\,\bar{C}}{(1 + r_{L,\text{BRL}})^t} + \sum_{t=1}^{T_L} \frac{(1 - w_{\text{BRL}})\,\bar{C}}{(1 + r_{L,\text{USD}})^t}, \qquad H_0 = \sum_{t=1}^{T_H} \frac{Y_t}{(1 + r_H)^t}$$
+
+$$S_0 = W_{\text{fin}} + H_0 - L_0, \qquad \text{Gap}_k = \sum_{t=1}^{T_H} \frac{\max(0, \bar{C} - Y_t)}{(1 + r_{\text{gap}})^t}, \qquad w_{\text{CDI}} \ge \frac{\text{Gap}_k}{W_{\text{fin}}}$$
+
+onde:
+
+* **$W_{\text{fin}}$** (`r sprintf("R\\$ %.2f mi", bal_base$w_fin_brl / 1e6)` no caso base) é o patrimônio financeiro líquido atual;
+* **$\bar{C}$** (`r sprintf("R\\$ %.0f mil/mês = R\\$ %.0f mil/ano", bal_base$consumo_mensal_brl / 1e3, bal_base$consumo_mensal_brl * 12 / 1e3)`) é o consumo mínimo essencial em *steady state* por $T_L = `r bal_base$horizonte_consumo_anos`$ anos (`r percent(bal_base$peso_consumo_brl, 1)` indexado ao IPCA Brasil no caso base);
+* **$Y_t$** é a renda líquida anual esperada do trabalho nos próximos $T_H = 30$ anos em dois regimes contrastantes — **Salário / Executivo** (`R\$ 360 mil/ano` estável desde o ano 1, $\text{Gap}_k = 0$) vs. **Empreender** (*J-curve* nos anos 1–4 partindo de zero e estabilizando em `R\$ 700 mil/ano` do ano 5 ao 30, com taxa de desconto empresarial mais alta $r_H = 13{,}0\%$ a.a. e déficit $\text{Gap}_k$ que exige piso mínimo de liquidez em `CDI`);
+* **`Indep. Financeira` ($H_0 = 0, W_{\text{fin}} = \text{R\$ 6,0 mi}$):** perfil complementar de ciclo de vida sem renda ativa futura, isolando o efeito puro do passivo de consumo $L_0$ quando o capital humano já foi monetizado.
+
+```{r tbl-balanco}
+bal_tbl <- resultados_alm$balanco_df |>
+  transmute(
+    Regime,
+    `W_fin (R$ mi)`    = sprintf("%.2f", W_fin_BRL_Mi),
+    `H_0 (R$ mi)`      = sprintf("%.2f", H0_BRL_Mi),
+    `L_0 (R$ mi)`      = sprintf("%.2f", L0_BRL_Mi),
+    `S_0 (R$ mi)`      = sprintf("%.2f", Superavit_S0_Mi),
+    `h = H_0/W`        = sprintf("%.2fx", Razao_h_H_sobre_W),
+    `l = L_0/W`        = sprintf("%.2fx", Razao_l_L_sobre_W),
+    `s = S_0/W`        = sprintf("%.2fx", Razao_s_S_sobre_W),
+    `Gap_k (R$ mi)`    = sprintf("%.2f", Gap_JCurve_Mi),
+    `Piso CDI`         = percent(Piso_CDI, 0.1),
+    `δ Efetivo (δ/s)`  = sprintf("%.2f", Delta_Efetivo),
+    `Vol L_0 (USD)`    = percent(Vol_L_USD_Real, 0.1),
+    `Vol H_0 (USD)`    = percent(Vol_H_USD_Real, 0.1)
+  )
+
+knitr::kable(
+  bal_tbl,
+  row.names = FALSE,
+  align = c("l", rep("r", 12)),
+  caption = "Balanço econômico estendido, razões sobre W_fin, piso de liquidez da J-curve e aversão efetiva do superávit."
+)
+```
+
+```{r fig-fluxos-jcurve, fig.height=4.2, fig.width=8.8}
+flx_df <- resultados_alm$fluxos_df |>
+  mutate(
+    Renda_Mil = Renda_BRL / 1e3,
+    Consumo_Mil = Consumo_BRL / 1e3
+  )
+
+ggplot(flx_df, aes(x = Ano, y = Renda_Mil, color = Regime)) +
+  geom_ribbon(
+    data = flx_df |> filter(Regime_Key == "empreender", Renda_Mil < Consumo_Mil, Ano <= 10),
+    aes(ymin = Renda_Mil, ymax = Consumo_Mil, fill = "Déficit J-curve (Gap)"),
+    alpha = 0.25, color = NA, show.legend = TRUE
+  ) +
+  geom_line(linewidth = 1.05) +
+  geom_point(size = 1.7) +
+  geom_hline(yintercept = bal_base$consumo_mensal_brl * 12 / 1e3,
+             linetype = "dashed", color = "#58595b", linewidth = 0.8) +
+  annotate("text", x = 29.5, y = bal_base$consumo_mensal_brl * 12 / 1e3 + 22,
+           label = sprintf("Consumo mínimo = R$ %.0f mil/ano", bal_base$consumo_mensal_brl * 12 / 1e3),
+           hjust = 1, size = 3.2, color = "#58595b") +
+  scale_color_manual(values = c("Salário / Executivo" = "#003b77", "Empreender" = "#9e1b32")) +
+  scale_fill_manual(values = c("Déficit J-curve (Gap)" = "#d68d2a")) +
+  scale_y_continuous(labels = label_number(prefix = "R$ ", suffix = "k")) +
+  labs(
+    title = "Trajetória Anual de Renda Líquida vs. Consumo Mínimo (Salário vs. Empreender)",
+    subtitle = "Área sombreada define o déficit de caixa presente descontado (Gap_k) que trava o piso mínimo em CDI",
+    x = "Ano (t)", y = "Fluxo Real Anual (R$ mil)", color = NULL, fill = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top")
+```
+
+---
+
+## Modelo Fatorial em USD Real e Validação Empírica do Passivo
+
+Como todo o motor Black-Litterman opera em **USD Real**, representamos tanto o passivo de consumo $L_0$ quanto o capital humano $H_0$ como exposições lineares aos 7 ativos negociáveis somadas a choques idiossincráticos ortogonais ($\sigma_{\varepsilon,L}, \sigma_{\varepsilon,H}$):
+
+$$R_L = \beta_L^\top R_{\text{fin}} + \varepsilon_L, \qquad R_H = \beta_H^\top R_{\text{fin}} + \varepsilon_H$$
+
+Para verificar empiricamente que a carteira doméstica reproduz o poder de compra brasileiro dentro da métrica em USD Real, regredimos o fator mensal observado `r_brl_usd_real` (`(1 + IPCA) / ((1 + PTAX) * (1 + US CPI)) - 1`, volatilidade anualizada de **`r percent(resultados_alm$audit_fator_consumo$vol_brl_usd_real_aa, 0.01)`**) contra os retornos mensais em USD Real dos 7 ativos:
+
+* **$R^2$ da regressão empírica:** **`r sprintf("%.2f%%", resultados_alm$audit_fator_consumo$r_squared * 100)`** (`vol` residual de apenas **`r percent(resultados_alm$audit_fator_consumo$residual_vol_aa, 0.01)` a.a.**), confirmando que `CDI` e `NTNB` capturam praticamente toda a dinâmica real do passivo de consumo brasileiro mesmo quando medidos em dólar.
+
+```{r tbl-fatores}
+bL_base <- resultados_alm$regimes$salario$bs$beta_L
+bH_sal  <- resultados_alm$regimes$salario$bs$beta_H
+bH_emp  <- resultados_alm$regimes$empreender$bs$beta_H
+
+fac_df <- data.frame(
+  Ativo_ou_Metrica = c(ativos, "Vol Idiossincrática (σ_ε)", "Vol Total Implícita (USD Real)"),
+  Beta_L_Consumo   = c(
+    percent(unname(as.numeric(bL_base[ativos])), 0.1),
+    percent(resultados_alm$regimes$salario$bs$eps_L, 0.1),
+    percent(resultados_alm$regimes$salario$fac_cov$vol_L_aa, 0.1)
+  ),
+  Beta_H_Salario   = c(
+    percent(unname(as.numeric(bH_sal[ativos])), 0.1),
+    percent(resultados_alm$regimes$salario$bs$eps_H, 0.1),
+    percent(resultados_alm$regimes$salario$fac_cov$vol_H_aa, 0.1)
+  ),
+  Beta_H_Empreender = c(
+    percent(unname(as.numeric(bH_emp[ativos])), 0.1),
+    percent(resultados_alm$regimes$empreender$bs$eps_H, 0.1),
+    percent(resultados_alm$regimes$empreender$fac_cov$vol_H_aa, 0.1)
+  ),
+  row.names        = NULL,
+  stringsAsFactors = FALSE
+)
+
+knitr::kable(
+  fac_df,
+  row.names = FALSE,
+  col.names = c("Ativo / Parâmetro", "Passivo L_0 (100% IPCA)", "Capital Humano Salário", "Capital Humano Empreender"),
+  align = c("l", "r", "r", "r"),
+  caption = "Cargas fatoriais (β_L, β_H), risco idiossincrático (σ_ε) e volatilidade total em USD Real."
+)
+```
+
+---
+
+## Decomposição Analítica em 3 Vetores (*Surplus* Black-Litterman)
+
+Pela equivalência da utilidade sobre o superávit econômico ($S = W_{\text{fin}} + H - L$) com restrição orçamentária $\mathbf{1}^\top w = 1$, o coeficiente efetivo de aversão ao risco sobre os ativos financeiros é escalado por $\delta_{\text{ef}} = \delta / s$ ($s = S_0 / W_{\text{fin}}$), e a solução analítica irrestrita decompõe-se exatamente em **três vetores aditivos**:
+
+$$w_{\text{ALM}}^* = \underbrace{\frac{S_0}{W_{\text{fin}}} w_{\text{tan}}^{\text{BL}}}_{\text{Superávit (BL Global + Views)}} \;+\; \underbrace{\frac{L_0}{W_{\text{fin}}} \beta_L}_{\text{Hedge do Consumo (+)}} \;-\; \underbrace{\frac{H_0}{W_{\text{fin}}} \beta_H}_{\text{Hedge do Capital Humano (-)}}$$
+
+Essa equação revela três mecanismos econômicos imediatos:
+
+1. **No perfil `Salário / Executivo` ($H_0 > L_0$):** como o salário tem carga forte em `NTNB` (`55%`) e `CDI` (`25%`), o termo $-h\beta_H$ cancela quase integralmente o termo $+l\beta_L$ — a própria estabilidade da carreira em reais já imuniza o consumo futuro, liberando a carteira financeira para buscar crescimento global.
+2. **No perfil `Empreender` ($H_0$ concentrado em `Bolsa_BR`):** o termo $-h\beta_H$ vende pesadamente risco cíclico brasileiro (`-117%` em `Bolsa_BR` antes das restrições *long-only*), reduzindo a exposição financeira a ações e deslocando o portfólio para ativos defensivos (`US_Bonds` e `CDI`).
+3. **Na `Indep. Financeira` ($H_0 = 0$):** quando o capital humano se esgota, $-h\beta_H = 0$ e o termo $+l\beta_L$ atua sem contrapeso — fazendo o *home bias* brasileiro em **`NTNB`** emergir de forma 100% endógena a partir do BL Purista em USD Real!
+
+```{r fig-decomp-3vetores, fig.height=5.6, fig.width=9.5}
+dec_plot <- resultados_alm$decomposicao_df |>
+  select(
+    Regime, Ativo,
+    `1. Superávit BL (s · w_tan)` = Superavit_BL,
+    `2. + Hedge Consumo (l · β_L)` = Hedge_Consumo_L0,
+    `3. - Hedge Renda (-h · β_H)` = Hedge_Renda_H0
+  ) |>
+  pivot_longer(-c(Regime, Ativo), names_to = "Componente", values_to = "Peso") |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Regime = factor(Regime, levels = resultados_alm$balanco_df$Regime)
+  )
+
+ggplot(dec_plot, aes(x = Ativo, y = Peso, fill = Componente)) +
+  geom_col(position = "stack", width = 0.68) +
+  geom_point(
+    data = resultados_alm$decomposicao_df |>
+      mutate(Ativo = factor(Ativo, levels = ativos),
+             Regime = factor(Regime, levels = resultados_alm$balanco_df$Regime)),
+    aes(x = Ativo, y = ALM_Irrestrito),
+    inherit.aes = FALSE, shape = 18, size = 2.8, color = "#111111"
+  ) +
+  geom_hline(yintercept = 0, color = "#58595b", linewidth = 0.5) +
+  facet_wrap(~ Regime, ncol = 1, scales = "free_y") +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_fill_manual(values = c("#003b77", "#308155", "#9e1b32")) +
+  labs(
+    title = bquote("Decomposição Analítica em 3 Vetores (" * w[ALM]^"*" == s %.% w[tan]^BL + l %.% beta[L] - h %.% beta[H] * ")"),
+    subtitle = "Losangos pretos indicam a soma líquida (carteira irrestrita antes das restrições long-only e piso de liquidez)",
+    x = NULL, y = "Contribuição ao Peso (%)", fill = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "top", axis.text.x = element_text(angle = 18, hjust = 1))
+```
+
+---
+
+## Carteiras Ótimas Restritas (*Long-Only* + Piso de Liquidez)
+
+Na prática do investidor pessoa física, posições vendidas em capital humano ou em bolsa não são implementáveis. Resolvemos então o problema quadrático do superávit via `quadprog::solve.QP`:
+
+$$\max_{w} \ \mu_{\text{BL}}^\top w - \frac{\delta}{2 s} (w - w_{\text{hedge}})^\top \Sigma_{\text{BL}} (w - w_{\text{hedge}}), \qquad w_{\text{hedge}} = l\beta_L - h\beta_H$$
+
+sujeito a $\mathbf{1}^\top w = 1$, $w_i \ge 0$ (*long-only*) e ao piso de reserva de caixa da *J-curve* $w_{\text{CDI}} \ge \text{Gap}_k / W_{\text{fin}}$ (`r percent(resultados_alm$regimes$empreender$bs$piso_liquidez, 0.1)` no regime **Empreender**).
+
+```{r fig-pesos-alm, fig.height=4.8, fig.width=9.5}
+pesos_plot <- resultados_alm$pesos_alm_df |>
+  select(-Regime) |>
+  pivot_longer(-Carteira, names_to = "Ativo", values_to = "Peso") |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Carteira = factor(Carteira, levels = resultados_alm$pesos_alm_df$Carteira)
+  )
+
+ggplot(pesos_plot, aes(x = Carteira, y = Peso, fill = Ativo)) +
+  geom_col(position = position_dodge(width = 0.8), width = 0.72) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_fill_manual(values = BBM_PALETTE) +
+  labs(
+    title = "Carteiras Ótimas Restritas: BL Puro vs. ALM (Salário, Empreender e Indep. Financeira)",
+    x = NULL, y = "Peso na Carteira Financeira (%)", fill = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom", axis.text.x = element_text(angle = 12, hjust = 1))
+```
+
+```{r fig-delta-bars, fig.height=4.4, fig.width=9.2}
+delta_plot <- resultados_alm$delta_regimes_df |>
+  select(
+    Ativo,
+    `Salário vs. BL Puro`      = Salario_menos_BL,
+    `Empreender vs. Salário`   = Empreender_menos_Sal
+  ) |>
+  pivot_longer(-Ativo, names_to = "Comparacao", values_to = "Delta_Peso") |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Comparacao = factor(Comparacao, levels = c("Salário vs. BL Puro", "Empreender vs. Salário")),
+    Direcao = ifelse(Delta_Peso >= 0, "Aumenta", "Reduz")
+  )
+
+ggplot(delta_plot, aes(x = Ativo, y = Delta_Peso, fill = Direcao)) +
+  geom_col(width = 0.65) +
+  geom_hline(yintercept = 0, color = "#58595b") +
+  facet_wrap(~ Comparacao, ncol = 2) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_fill_manual(values = c("Aumenta" = "#308155", "Reduz" = "#9e1b32")) +
+  labs(
+    title = "Diferenças Marginais de Alocação Entre Regimes (Delta-Bars)",
+    subtitle = "Esquerda: impacto do ALM sobre o BL Puro | Direita: efeito de empreender vs. carreira assalariada",
+    x = NULL, y = "Variação de Peso (p.p.)", fill = NULL
+  ) +
+  theme_minimal(base_size = 10.5) +
+  theme(legend.position = "top", axis.text.x = element_text(angle = 25, hjust = 1))
+```
+
+```{r tbl-pesos-alm}
+tbl_p_alm <- resultados_alm$pesos_alm_df |>
+  mutate(across(-c(Carteira, Regime), ~ percent(.x, accuracy = 0.1)))
+
+knitr::kable(
+  tbl_p_alm,
+  row.names = FALSE,
+  align = c("l", "l", rep("r", length(ativos))),
+  caption = "Pesos ótimos (%) na carteira financeira sob restrições long-only e piso de liquidez em CDI."
+)
+```
+
+```{r tbl-metricas-alm}
+tbl_m_alm <- resultados_alm$metricas_alm_df |>
+  transmute(
+    Regime,
+    Estratégia              = Estrategia,
+    `Ret. Fin. (CPI+)`      = percent(Ret_Real_Fin, 0.01),
+    `Asset Vol (Σ_BL)`      = percent(Asset_Vol_aa, 0.01),
+    `Sharpe Fin.`           = sprintf("%.2f", Sharpe_Fin),
+    `Net Vol / W_fin`       = percent(Net_Vol_sobre_W, 0.01),
+    `Net Vol / S_0`         = percent(Net_Vol_sobre_S, 0.01),
+    `TE vs. Hedge`          = percent(TE_vs_Hedge, 0.01)
+  )
+
+knitr::kable(
+  tbl_m_alm,
+  row.names = FALSE,
+  align = c("l", "l", rep("r", 6)),
+  caption = "Comparação de risco financeiro isolado (Asset Vol) vs. risco real do balanço econômico (Net Vol sobre W_fin e sobre o Superávit S_0)."
+)
+```
+
+A tabela acima evidencia o coração do ALM: olhar apenas para **`Asset Vol`** engana. Em `Indep. Financeira` ($H_0 = 0$), comprar `67,1%` de `NTNB` *aumenta* a volatilidade financeira medida em dólar (`11,77%` $\to$ `14,89%`), mas **derruba o risco real do superávit (`Net Vol / S_0`) de `33,06%` para `12,64%`**. No perfil `Empreender`, a combinação de caixa em `CDI` + `US_Bonds` reduz tanto a `Asset Vol` (`11,77%` $\to$ `6,39%`) quanto a `Net Vol / S_0` (`55,63%` $\to$ `52,02%`, cujo piso é governado pelo risco idiossincrático do negócio $h\sigma_{\varepsilon,H}$).
+
+---
+
+## Análises de Sensibilidade (Parâmetros Alteráveis)
+
+### Sensibilidade ao Patrimônio Financeiro ($W_{\text{fin}}$)
+À medida que $W_{\text{fin}}$ cresce de `R\$ 1,0 mi` até `R\$ 12,0 mi` mantendo o consumo mínimo em `R\$ 240 mil/ano`, os pesos implícitos $h = H_0/W_{\text{fin}}$ e $l = L_0/W_{\text{fin}}$ encolhem: o piso da *J-curve* cai proporcionalmente e a carteira converge gradualmente em direção ao equilíbrio global do BL.
+
+```{r fig-sens-patrimonio, fig.height=5.4, fig.width=9.2}
+sp_df <- resultados_alm$sens_patrimonio |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Regime = factor(Regime, levels = c("Salário / Executivo", "Empreender"))
+  )
+
+ggplot(sp_df, aes(x = W_fin_Mi, y = Peso, color = Ativo)) +
+  geom_line(linewidth = 0.95) +
+  geom_point(size = 1.8) +
+  geom_vline(xintercept = bal_base$w_fin_brl / 1e6, linetype = "dashed", color = "#58595b") +
+  facet_wrap(~ Regime, ncol = 1) +
+  scale_x_continuous(breaks = c(1, 2, 3, 5, 8, 12), labels = label_number(prefix = "R$ ", suffix = "M", accuracy = 1)) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_color_manual(values = BBM_PALETTE) +
+  labs(
+    title = bquote("Sensibilidade da Alocação Ótima ao Patrimônio Financeiro (" * W[fin] * ")"),
+    subtitle = bquote("Linha tracejada =" ~ W[fin] ~ "base do YAML (" * .(sprintf("R$ %.1fM", bal_base$w_fin_brl / 1e6)) * ")"),
+    x = bquote("Patrimônio Financeiro (" * W[fin] * ")"), y = "Peso Ótimo (%)", color = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+### Sensibilidade à Dolarização do Consumo Mínimo ($1 - w_{\text{BRL}}$)
+Variamos a parcela dolarizada do consumo mínimo de **0%** (caso base 100% IPCA) até **35% USD** (padrão internacional elevado). Em `Indep. Financeira`, cada ponto percentual adicional de passivo em USD troca `NTNB` por `US_Bonds` quase 1-para-1; nos perfis ativos (`Salário` e `Empreender`), como o capital humano é em reais, dolarizar o consumo aumenta a necessidade de `US_Bonds` ainda mais rapidamente.
+
+```{r fig-sens-dolarizacao, fig.height=4.8, fig.width=9.5}
+sd_df <- resultados_alm$sens_dolarizacao |>
+  mutate(
+    Ativo = factor(Ativo, levels = ativos),
+    Regime = factor(Regime, levels = resultados_alm$balanco_df$Regime)
+  )
+
+ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo)) +
+  geom_line(linewidth = 0.95) +
+  geom_point(size = 1.8) +
+  facet_wrap(~ Regime, ncol = 3) +
+  scale_x_continuous(labels = percent_format(accuracy = 1)) +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_color_manual(values = BBM_PALETTE) +
+  labs(
+    title = "Sensibilidade à Fração Dolarizada do Consumo Mínimo (0% a 35% USD)",
+    x = "Parcela do Consumo em USD (%)", y = "Peso Ótimo (%)", color = NULL
+  ) +
+  theme_minimal(base_size = 10.5) +
+  theme(legend.position = "bottom")
+```
+
+### Sensibilidade à Duração da *J-Curve* no Regime `Empreender`
+Mantendo o estágio *steady state* em `R\$ 700 mil/ano`, variamos a duração da fase inicial de déficit ($k = 0$ a $4$ anos). Quanto maior $k$, menor $H_0$, maior o déficit $\text{Gap}_k$ e mais severo o piso obrigatório em `CDI` — reduzindo a margem disponível para ativos de risco.
+
+```{r fig-sens-jcurve, fig.height=4.6, fig.width=9.0}
+sj_df <- resultados_alm$sens_jcurve |>
+  mutate(Ativo = factor(Ativo, levels = ativos))
+
+ggplot(sj_df, aes(x = J_Curve_Anos, y = Peso, color = Ativo)) +
+  geom_line(linewidth = 1.0) +
+  geom_point(size = 2.0) +
+  geom_vline(xintercept = resultados_alm$config$regimes$empreender$j_curve_anos,
+             linetype = "dashed", color = "#58595b") +
+  scale_y_continuous(labels = percent_format(accuracy = 1)) +
+  scale_color_manual(values = BBM_PALETTE) +
+  labs(
+    title = "Sensibilidade à Duração da J-Curve (Regime Empreender)",
+    subtitle = sprintf("Linha tracejada = cenário base (%d anos de J-curve; Piso CDI = %.1f%%)",
+                       resultados_alm$config$regimes$empreender$j_curve_anos,
+                       resultados_alm$regimes$empreender$bs$piso_liquidez * 100),
+    x = "Duração da J-Curve (anos)", y = "Peso Ótimo (%)", color = NULL
+  ) +
+  theme_minimal(base_size = 11) +
+  theme(legend.position = "bottom")
+```
+
+---
+
+## Validações Numéricas e Próximos Passos (Fase 2)
+
+Todas as invariantes matemáticas da Etapa 3 foram verificadas automaticamente em `R/04_otimizacao_restrita.R`:
+
+* **Equivalência exata entre a decomposição em 3 vetores e o QP irrestrito direto:** erro máximo absoluto nos 3 perfis = **`r formatC(resultados_alm$max_err_decomp_vs_qp, format = "e", digits = 2)`**.
+* **Poder explicativo dos 7 ativos negociáveis sobre o fator real de consumo BRL/USD (`r_brl_usd_real`):** $R^2 =$ **`r sprintf("%.2f%%", resultados_alm$audit_fator_consumo$r_squared * 100)`**.
+* **Verificação do piso de liquidez:** `w_empreender["CDI"]` = **`r percent(resultados_alm$regimes$empreender$w_alm_qp["CDI"], 0.1)`** ($\ge$ $\text{Gap}_k / W_{\text{fin}}$ = **`r percent(resultados_alm$regimes$empreender$bs$piso_liquidez, 0.1)`**).
+
+Com a **Fase 1 (analítica em USD Real)** encerrada e auditada em `data/resultados_alm.rda`, o projeto fica pronto para uma futura **Fase 2**: simulação de trajetórias de Monte Carlo (com cópula $t$-Student / caudas pesadas), risco de sequência na *J-curve*, otimização por CVaR / utilidade Stone-Geary e estresse de perda permanente no capital humano empreendedor.

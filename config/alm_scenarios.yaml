@@ -1,0 +1,84 @@
+# ==============================================================================
+# alm_scenarios.yaml
+# Premissas pessoais de Asset-Liability Management (ALM) e Regimes Profissionais.
+# Valores monetarios em R$ reais de hoje (convertidos internamente para o motor
+# em USD Real pela razao de balanco W_fin, H_0, L_0 e S_0).
+# Todos os parametros abaixo sao alteraveis para estudos de sensibilidade.
+# ==============================================================================
+
+balanco_base:
+  w_fin_brl: 2000000              # Patrimonio financeiro liquido inicial (R$ 2,0 milhoes)
+  consumo_mensal_brl: 20000       # Consumo minimo essencial em steady state (R$ 20 mil/mes = R$ 240 mil/ano)
+  horizonte_consumo_anos: 40      # Horizonte do passivo de consumo T_L (anos)
+  peso_consumo_brl: 1.00          # Fracao do consumo indexada ao IPCA Brasil (0.00 a 1.00)
+  taxa_desconto_L_brl: 0.055      # Taxa de desconto real para a parcela do consumo em BRL (IPCA+)
+  taxa_desconto_L_usd: 0.025      # Taxa de desconto real para eventual parcela dolarizada (CPI+)
+  passivo_consumo:
+    fracao_cdi_na_parcela_brl: 0.15  # Parcela de liquidez/curto prazo no hedge do consumo BRL
+    fracao_ntnb_na_parcela_brl: 0.85 # Parcela de duration longa (NTN-B) no hedge do consumo BRL
+    vol_idiossincratica_L: 0.02      # Risco de base do passivo (desvio da cesta pessoal vs. IPCA/NTNB)
+
+regimes:
+  salario:
+    nome: "Salário / Executivo"
+    horizonte_anos: 30
+    renda_anual_steady_brl: 360000
+    j_curve_anos: 0
+    fluxo_j_curve_brl: []
+    taxa_desconto_H: 0.075        # Taxa real moderada (proximo a juro real + spread trabalhista)
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.07   # Risco idiossincratico moderado (demissao, bonus, carreira)
+    beta_H:
+      CDI: 0.25
+      NTNB: 0.55
+      Bolsa_BR: 0.15
+      SP500_ex_Mag7: 0.05
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  empreender:
+    nome: "Empreender"
+    horizonte_anos: 30
+    renda_anual_steady_brl: 700000
+    j_curve_anos: 3
+    fluxo_j_curve_brl: [0, 80000, 180000, 400000] # Anos 1-4; estabiliza em R$ 700k/ano dos anos 5-30
+    taxa_desconto_H: 0.130        # Premio de risco empreendedor elevado
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.22   # Elevado risco especifico do negocio
+    beta_H:
+      CDI: 0.05
+      NTNB: 0.20
+      Bolsa_BR: 0.65
+      SP500_ex_Mag7: 0.10
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  aposentado_ref:
+    nome: "Indep. Financeira (H0=0, W=6M)"
+    w_fin_override_brl: 6000000   # Perfil ilustrativo de ciclo de vida sem renda futura do trabalho
+    horizonte_anos: 0
+    renda_anual_steady_brl: 0
+    j_curve_anos: 0
+    fluxo_j_curve_brl: []
+    taxa_desconto_H: 0.055
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.00
+    beta_H:
+      CDI: 0.00
+      NTNB: 0.00
+      Bolsa_BR: 0.00
+      SP500_ex_Mag7: 0.00
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+sensibilidades:
+  w_fin_seq_brl: [1000000, 1500000, 2000000, 3000000, 5000000, 8000000, 12000000]
+  peso_consumo_usd_seq: [0.00, 0.10, 0.20, 0.30, 0.35]
+  j_curve_anos_seq: [0, 1, 2, 3, 4]
+
+otimizacao_alm:
+  long_only: true
+  aplicar_piso_liquidez: true
