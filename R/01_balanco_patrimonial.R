@@ -1,8 +1,8 @@
 # ==============================================================================
 # 01_balanco_patrimonial.R
-# Modulo de Balanco Patrimonial Ampliado para Personal ALM:
-# - Valor presente do passivo de consumo minimo L_0 (BRL + USD) e vetor beta_L
-# - Valor presente do capital humano H_0 nos regimes (Salario vs. Empreender)
+# Modulo de Balanco Patrimonial Ampliado para Personal ALM (Ciclo de Vida):
+# - Curvas flexiveis de renda real por idade (J-curve + rampa, 2 estagios, g constante)
+# - Passivo de consumo minimo L_0 (80% BRL / 20% USD padrao) e vetor beta_L
 # - Superavit economico S_0 = W_fin + H_0 - L_0 (com verificacao de solvencia)
 # - Deficit da J-curve (Gap_k) e piso minimo de liquidez em CDI (Gap_k / W_fin)
 # ==============================================================================
@@ -22,9 +22,6 @@ load_alm_config <- function(path = "config/alm_scenarios.yaml", ativos) {
   cfg <- yaml::read_yaml(path)
 
   bal <- cfg$balanco_base
-  if (is.null(bal) || as.numeric(bal$w_fin_brl) <= 0 || as.numeric(bal$consumo_mensal_brl) <= 0) {
-    stop("balanco_base invalido: w_fin_brl e consumo_mensal_brl devem ser positivos.")
-  }
   p_brl <- as.numeric(bal$peso_consumo_brl)
   if (!is.finite(p_brl) || p_brl < 0 || p_brl > 1) {
     stop("balanco_base$peso_consumo_brl deve estar entre 0 e 1.")
@@ -55,38 +52,67 @@ pv_cashflows <- function(cf, rate) {
   sum(as.numeric(cf) / (1 + as.numeric(rate))^t_idx)
 }
 
-#' Constroi a serie anual de renda liquida do trabalho Y_1..Y_TH.
-build_income_stream <- function(regime_cfg, bal_cfg = NULL, j_curve_anos_override = NULL) {
-  T_H <- as.integer(regime_cfg$horizonte_anos)
-  if (T_H <= 0L) return(numeric(0))
+#' Constroi a serie anual de renda liquida do trabalho conforme o tipo de curva do perfil.
+build_income_stream <- function(regime_cfg) {
+  idade_atual <- as.integer(regime_cfg$idade_atual)
+  idade_apos  <- as.integer(regime_cfg$idade_aposentadoria)
+  T_H <- max(0L, idade_apos - idade_atual)
+  tipo <- regime_cfg$tipo_curva %||% "aposentado"
 
-  steady <- as.numeric(regime_cfg$renda_anual_steady_brl)
-
-  if (is.null(j_curve_anos_override)) {
-    j_cf <- as.numeric(unlist(regime_cfg$fluxo_j_curve_brl))
-    if (length(j_cf) == 0L) return(rep(steady, T_H))
-    if (length(j_cf) >= T_H) return(j_cf[seq_len(T_H)])
-    return(c(j_cf, rep(steady, T_H - length(j_cf))))
+  if (T_H <= 0L || identical(tipo, "aposentado")) {
+    return(numeric(0))
   }
 
-  k <- as.integer(j_curve_anos_override)
-  if (k <= 0L) return(rep(steady, T_H))
-
-  c_bar <- as.numeric(bal_cfg$consumo_mensal_brl) * 12
-  j_phase <- if (k == 1L) 0 else seq(0, 0.75 * c_bar, length.out = k)
-  cf <- rep(steady, T_H)
-  n_j <- min(k, T_H)
-  cf[seq_len(n_j)] <- j_phase[seq_len(n_j)]
-  if (T_H > k) {
-    cf[k + 1L] <- min(steady, 0.57 * steady)
+  if (identical(tipo, "crescimento_constante")) {
+    y0 <- as.numeric(regime_cfg$renda_inicial_anual_brl)
+    g  <- as.numeric(regime_cfg$crescimento_real_anual %||% 0)
+    return(y0 * (1 + g)^(seq_len(T_H) - 1L))
   }
-  cf
+
+  if (identical(tipo, "exponencial_dois_estagios")) {
+    y0    <- as.numeric(regime_cfg$renda_inicial_anual_brl)
+    y1    <- as.numeric(regime_cfg$renda_alvo_transicao_brl)
+    g_pos <- as.numeric(regime_cfg$crescimento_real_pos_transicao %||% 0)
+    id_tr <- as.integer(regime_cfg$idade_transicao)
+
+    n1 <- min(T_H, max(1L, id_tr - idade_atual))
+    n2 <- T_H - n1
+    part1 <- if (n1 == 1L) y0 else y0 * (y1 / y0)^((seq_len(n1) - 1L) / (n1 - 1L))
+    part2 <- if (n2 > 0L) y1 * (1 + g_pos)^seq_len(n2) else numeric(0)
+    return(c(part1, part2))
+  }
+
+  if (identical(tipo, "j_curve_rampa_crescimento")) {
+    j_cf  <- as.numeric(unlist(regime_cfg$fluxo_j_curve_brl))
+    y1    <- as.numeric(regime_cfg$renda_alvo_transicao_brl)
+    g_pos <- as.numeric(regime_cfg$crescimento_real_pos_transicao %||% 0)
+    id_tr <- as.integer(regime_cfg$idade_transicao)
+
+    n1 <- min(T_H, max(length(j_cf), id_tr - idade_atual))
+    n2 <- T_H - n1
+    n_ramp <- max(0L, n1 - length(j_cf))
+    if (n_ramp > 0L) {
+      y_last_j <- if (length(j_cf) > 0L) tail(j_cf, 1L) else 0
+      step <- (y1 - y_last_j) / (n_ramp + 1L)
+      ramp <- seq(from = y_last_j + step, to = y1, length.out = n_ramp)
+    } else {
+      ramp <- numeric(0)
+    }
+    part1 <- c(j_cf, ramp)[seq_len(n1)]
+    part2 <- if (n2 > 0L) y1 * (1 + g_pos)^seq_len(n2) else numeric(0)
+    return(c(part1, part2))
+  }
+
+  stop(sprintf("tipo_curva desconhecido: '%s'.", tipo))
 }
 
 #' Calcula o valor presente do passivo de consumo L_0 e o vetor de hedge beta_L.
-compute_liability_pv <- function(bal_cfg, ativos, peso_consumo_brl_override = NULL) {
-  c_bar_anual <- as.numeric(bal_cfg$consumo_mensal_brl) * 12
-  T_L <- as.integer(bal_cfg$horizonte_consumo_anos)
+compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_override = NULL) {
+  c_bar_anual <- as.numeric(regime_cfg$consumo_mensal_brl) * 12
+  idade_atual <- as.integer(regime_cfg$idade_atual)
+  idade_vida  <- as.integer(regime_cfg$idade_horizonte_vida)
+  T_L <- max(1L, idade_vida - idade_atual)
+
   w_brl_nom <- if (is.null(peso_consumo_brl_override)) {
     as.numeric(bal_cfg$peso_consumo_brl)
   } else {
@@ -123,27 +149,25 @@ compute_liability_pv <- function(bal_cfg, ativos, peso_consumo_brl_override = NU
   )
 }
 
-#' Calcula o balanco patrimonial completo (W_fin, H_0, L_0, S_0 e Gap_k) para um regime.
+#' Calcula o balanco patrimonial completo (W_fin, H_0, L_0, S_0 e Gap_k) para um perfil.
 compute_balance_sheet <- function(
     regime_key,
     regime_cfg,
     bal_cfg,
     ativos,
     w_fin_override            = NULL,
-    peso_consumo_brl_override = NULL,
-    j_curve_anos_override     = NULL
+    peso_consumo_brl_override = NULL
 ) {
-  liab <- compute_liability_pv(bal_cfg, ativos, peso_consumo_brl_override)
+  liab <- compute_liability_pv(bal_cfg, regime_cfg, ativos, peso_consumo_brl_override)
 
   W_fin <- if (!is.null(w_fin_override)) {
     as.numeric(w_fin_override)
-  } else if (!is.null(regime_cfg$w_fin_override_brl)) {
-    as.numeric(regime_cfg$w_fin_override_brl)
   } else {
-    as.numeric(bal_cfg$w_fin_brl)
+    as.numeric(regime_cfg$w_fin_brl)
   }
 
-  cf_H <- build_income_stream(regime_cfg, bal_cfg, j_curve_anos_override)
+  idade_atual <- as.integer(regime_cfg$idade_atual)
+  cf_H <- build_income_stream(regime_cfg)
   T_H <- length(cf_H)
   H0 <- pv_cashflows(cf_H, as.numeric(regime_cfg$taxa_desconto_H))
 
@@ -152,12 +176,11 @@ compute_balance_sheet <- function(
   h <- H0 / W_fin
   s <- S0 / W_fin
 
-  # Deficit da J-curve: soma descontada de max(0, C_bar - Y_t) durante fase de renda baixa
+  # Deficit da J-curve: soma descontada de max(0, C_bar - Y_t) durante fase ativa de renda baixa
   if (T_H > 0L) {
     deficits <- pmax(0, liab$C_bar_anual - cf_H)
     Gap_k <- pv_cashflows(deficits, as.numeric(regime_cfg$taxa_desconto_gap))
   } else {
-    deficits <- numeric(0)
     Gap_k <- 0
   }
   piso_liquidez <- Gap_k / W_fin
@@ -168,19 +191,21 @@ compute_balance_sheet <- function(
   c_vec <- rep(liab$C_bar_anual, T_max)
 
   fluxos_df <- data.frame(
-    Regime_Key = regime_key,
-    Regime     = regime_cfg$nome,
-    Ano        = seq_len(T_max),
-    Renda_BRL  = y_vec,
+    Regime_Key  = regime_key,
+    Regime      = regime_cfg$nome,
+    Ano         = seq_len(T_max),
+    Idade       = idade_atual + seq_len(T_max) - 1L,
+    Renda_BRL   = y_vec,
     Consumo_BRL = c_vec,
-    Fluxo_Liq  = y_vec - c_vec,
-    row.names  = NULL,
+    Fluxo_Liq   = y_vec - c_vec,
+    row.names   = NULL,
     stringsAsFactors = FALSE
   )
 
   list(
     regime_key       = regime_key,
     regime_nome      = regime_cfg$nome,
+    idade_atual      = idade_atual,
     W_fin            = W_fin,
     C_bar_anual      = liab$C_bar_anual,
     T_L              = liab$T_L,

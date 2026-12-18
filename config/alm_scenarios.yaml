@@ -1,33 +1,82 @@
 # ==============================================================================
 # alm_scenarios.yaml
-# Premissas pessoais de Asset-Liability Management (ALM) e Regimes Profissionais.
-# Valores monetarios em R$ reais de hoje (convertidos internamente para o motor
-# em USD Real pela razao de balanco W_fin, H_0, L_0 e S_0).
-# Todos os parametros abaixo sao alteraveis para estudos de sensibilidade.
+# Premissas de Personal ALM — 5 Perfis Completos de Ciclo de Vida (25 -> 40 -> 65 anos).
+# Consumo minimo: 80% IPCA Brasil / 20% USD Real.
+# Modelo academico puro: sem tetos superiores (long-only + piso de liquidez da J-curve).
+# Todos os parametros abaixo sao alteraveis.
 # ==============================================================================
 
 balanco_base:
-  w_fin_brl: 2000000              # Patrimonio financeiro liquido inicial (R$ 2,0 milhoes)
-  consumo_mensal_brl: 20000       # Consumo minimo essencial em steady state (R$ 20 mil/mes = R$ 240 mil/ano)
-  horizonte_consumo_anos: 40      # Horizonte do passivo de consumo T_L (anos)
-  peso_consumo_brl: 1.00          # Fracao do consumo indexada ao IPCA Brasil (0.00 a 1.00)
-  taxa_desconto_L_brl: 0.055      # Taxa de desconto real para a parcela do consumo em BRL (IPCA+)
-  taxa_desconto_L_usd: 0.025      # Taxa de desconto real para eventual parcela dolarizada (CPI+)
+  peso_consumo_brl: 0.80           # 80% IPCA Brasil / 20% USD Real
+  taxa_desconto_L_brl: 0.055       # Taxa real para parcela do consumo em BRL (IPCA+)
+  taxa_desconto_L_usd: 0.025       # Taxa real para parcela do consumo em USD (CPI+)
   passivo_consumo:
-    fracao_cdi_na_parcela_brl: 0.15  # Parcela de liquidez/curto prazo no hedge do consumo BRL
-    fracao_ntnb_na_parcela_brl: 0.85 # Parcela de duration longa (NTN-B) no hedge do consumo BRL
-    vol_idiossincratica_L: 0.02      # Risco de base do passivo (desvio da cesta pessoal vs. IPCA/NTNB)
+    fracao_cdi_na_parcela_brl: 0.15  # Parcela de liquidez/curto prazo no hedge BRL
+    fracao_ntnb_na_parcela_brl: 0.85 # Parcela de duration longa (NTN-B) no hedge BRL
+    vol_idiossincratica_L: 0.02      # Risco de base do passivo pessoal vs. IPCA/NTNB
 
 regimes:
-  salario:
-    nome: "Salário / Executivo"
-    horizonte_anos: 30
-    renda_anual_steady_brl: 360000
-    j_curve_anos: 0
-    fluxo_j_curve_brl: []
-    taxa_desconto_H: 0.075        # Taxa real moderada (proximo a juro real + spread trabalhista)
+  jovem_empreendedor:
+    nome: "Jovem Empreendedor (25a, W=50k)"
+    w_fin_brl: 50000
+    consumo_mensal_brl: 4000       # R$ 4k/mes (R$ 48k/ano) — piso de inicio de carreira
+    idade_atual: 25
+    idade_aposentadoria: 65        # T_H = 40 anos de produtividade pela frente
+    idade_horizonte_vida: 85       # T_L = 60 anos
+    tipo_curva: "j_curve_rampa_crescimento"
+    fluxo_j_curve_brl: [0, 48000, 120000, 240000] # Ano 1 = 0 renda (trava piso CDI ~91%)
+    idade_transicao: 40
+    renda_alvo_transicao_brl: 600000
+    crescimento_real_pos_transicao: 0.02
+    taxa_desconto_H: 0.140         # Premio de risco empreendedor inicial elevado
     taxa_desconto_gap: 0.055
-    vol_idiossincratica_H: 0.07   # Risco idiossincratico moderado (demissao, bonus, carreira)
+    vol_idiossincratica_H: 0.25    # Risco especifico muito alto no negocio nascente
+    beta_H:
+      CDI: 0.05
+      NTNB: 0.15
+      Bolsa_BR: 0.70
+      SP500_ex_Mag7: 0.10
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  jovem_clt:
+    nome: "Jovem Recém-Formado CLT (25a, W=50k)"
+    w_fin_brl: 50000
+    consumo_mensal_brl: 4000       # R$ 4k/mes (R$ 48k/ano) — piso de inicio de carreira
+    idade_atual: 25
+    idade_aposentadoria: 65        # T_H = 40 anos
+    idade_horizonte_vida: 85       # T_L = 60 anos
+    tipo_curva: "exponencial_dois_estagios"
+    renda_inicial_anual_brl: 80000 # Chega aos 40a com R$ 360k/ano
+    idade_transicao: 40
+    renda_alvo_transicao_brl: 360000
+    crescimento_real_pos_transicao: 0.01 # +1% real/ano pos-40 anos
+    taxa_desconto_H: 0.095         # Maior incerteza sobre a trajetoria salarial futura
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.12
+    beta_H:
+      CDI: 0.15
+      NTNB: 0.45
+      Bolsa_BR: 0.30
+      SP500_ex_Mag7: 0.10
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  senior_clt:
+    nome: "Sênior CLT (40a, W=2M)"
+    w_fin_brl: 2000000
+    consumo_mensal_brl: 20000      # R$ 20k/mes (R$ 240k/ano) — steady state
+    idade_atual: 40
+    idade_aposentadoria: 65        # T_H = 25 anos
+    idade_horizonte_vida: 85       # T_L = 45 anos
+    tipo_curva: "crescimento_constante"
+    renda_inicial_anual_brl: 360000
+    crescimento_real_anual: 0.01   # +1% real/ano ate os 65 anos
+    taxa_desconto_H: 0.070         # Menor incerteza na renda futura (mais bond-like)
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.06
     beta_H:
       CDI: 0.25
       NTNB: 0.55
@@ -37,15 +86,19 @@ regimes:
       US_Bonds: 0.00
       Bitcoin: 0.00
 
-  empreender:
-    nome: "Empreender"
-    horizonte_anos: 30
-    renda_anual_steady_brl: 700000
-    j_curve_anos: 3
-    fluxo_j_curve_brl: [0, 80000, 180000, 400000] # Anos 1-4; estabiliza em R$ 700k/ano dos anos 5-30
-    taxa_desconto_H: 0.130        # Premio de risco empreendedor elevado
+  empresario_maduro:
+    nome: "Empresário Maduro (40a, W=2M)"
+    w_fin_brl: 2000000
+    consumo_mensal_brl: 20000      # R$ 20k/mes (R$ 240k/ano)
+    idade_atual: 40
+    idade_aposentadoria: 65        # T_H = 25 anos
+    idade_horizonte_vida: 85       # T_L = 45 anos
+    tipo_curva: "crescimento_constante"
+    renda_inicial_anual_brl: 600000
+    crescimento_real_anual: 0.02   # +2% real/ano ate os 65 anos
+    taxa_desconto_H: 0.125         # Premio de risco empresarial elevado
     taxa_desconto_gap: 0.055
-    vol_idiossincratica_H: 0.22   # Elevado risco especifico do negocio
+    vol_idiossincratica_H: 0.22    # Alta incerteza especifica do negocio
     beta_H:
       CDI: 0.05
       NTNB: 0.20
@@ -55,13 +108,14 @@ regimes:
       US_Bonds: 0.00
       Bitcoin: 0.00
 
-  aposentado_ref:
-    nome: "Indep. Financeira (H0=0, W=6M)"
-    w_fin_override_brl: 6000000   # Perfil ilustrativo de ciclo de vida sem renda futura do trabalho
-    horizonte_anos: 0
-    renda_anual_steady_brl: 0
-    j_curve_anos: 0
-    fluxo_j_curve_brl: []
+  aposentado:
+    nome: "Aposentado (65a, W=5M)"
+    w_fin_brl: 5000000
+    consumo_mensal_brl: 20000      # R$ 20k/mes (R$ 240k/ano)
+    idade_atual: 65
+    idade_aposentadoria: 65        # T_H = 0 (H_0 = 0)
+    idade_horizonte_vida: 90       # T_L = 25 anos
+    tipo_curva: "aposentado"
     taxa_desconto_H: 0.055
     taxa_desconto_gap: 0.055
     vol_idiossincratica_H: 0.00
@@ -75,9 +129,9 @@ regimes:
       Bitcoin: 0.00
 
 sensibilidades:
-  w_fin_seq_brl: [1000000, 1500000, 2000000, 3000000, 5000000, 8000000, 12000000]
+  w_fin_maduros_seq_brl: [1000000, 1500000, 2000000, 3000000, 5000000, 8000000, 12000000]
+  w_fin_jovem_emp_seq_brl: [50000, 75000, 100000, 150000, 250000, 400000, 600000]
   peso_consumo_usd_seq: [0.00, 0.10, 0.20, 0.30, 0.35]
-  j_curve_anos_seq: [0, 1, 2, 3, 4]
 
 otimizacao_alm:
   long_only: true

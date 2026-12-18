@@ -1,8 +1,8 @@
 # ==============================================================================
 # 04_otimizacao_restrita.R
-# Otimizacao Quadratica Restrita do Superavit (Long-Only + Piso de Liquidez),
-# comparacao entre Asset Volatility vs. Net Surplus Volatility e geracao
-# de todos os estudos de sensibilidade da Etapa 3 (ALM).
+# Otimizacao Quadratica Restrita do Superavit (Long-Only + Piso de Liquidez, sem tetos),
+# comparacao entre Asset Volatility vs. Net Surplus Volatility e geracao dos estudos
+# de sensibilidade para os 5 perfis de ciclo de vida da Etapa 3 (ALM).
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -96,14 +96,12 @@ evaluate_alm_portfolio <- function(
 
   st_fin <- portfolio_stats(w, mu_bl, Sigma_bl, rf_real_usd)
 
-  # Exposicao liquida total do superavit: W_fin*w + H_0*beta_H - L_0*beta_L (dividido por W_fin)
   w_net <- w + bs$h * bH - bs$l * bL
   var_net_sist <- as.numeric(crossprod(w_net, Sigma_bl %*% w_net))
   var_net_idio <- (bs$h * eps_H)^2 + (bs$l * eps_L)^2
   net_vol_W <- sqrt(max(0, var_net_sist + var_net_idio))
   net_vol_S <- net_vol_W / bs$s
 
-  # Tracking error em relacao ao hedge puro (l*beta_L - h*beta_H)
   w_hedge <- bs$l * bL - bs$h * bH
   te_hedge <- sqrt(max(0, as.numeric(crossprod(w - w_hedge, Sigma_bl %*% (w - w_hedge)))))
 
@@ -118,7 +116,7 @@ evaluate_alm_portfolio <- function(
   )
 }
 
-#' Executa o pipeline completo de ALM (Etapa 3) e salva em data/resultados_alm.rda.
+#' Executa o pipeline completo de ALM (5 perfis de ciclo de vida) e salva em .rda.
 run_alm_pipeline <- function(
     bl_results_path = "data/resultados_bl_base.rda",
     data_path       = "data/retornos_usd_real.rda",
@@ -151,7 +149,7 @@ run_alm_pipeline <- function(
     ativos                = ativos
   )
 
-  message("[2/4] Calculando balancos patrimoniais, decomposicao fechada e carteiras otimas...")
+  message("[2/4] Calculando balancos, decomposicao fechada e carteiras otimas para os 5 perfis...")
   regime_keys <- names(alm_cfg$regimes)
   regimes_res <- list()
   balanco_rows <- list()
@@ -162,9 +160,8 @@ run_alm_pipeline <- function(
 
   max_err_decomp_vs_qp <- 0
 
-  # Linha baseline: BL Puro (sem ALM)
   pesos_rows[["BL_Puro"]] <- as.data.frame(as.list(w_bl_puro), row.names = NULL) |>
-    dplyr::mutate(Carteira = "BL_Puro", Regime = "Sem ALM (Mercado Global)", .before = 1L)
+    dplyr::mutate(Carteira = "BL_Puro", Regime = "Sem ALM (BL Global)", .before = 1L)
 
   for (rk in regime_keys) {
     reg_cfg <- alm_cfg$regimes[[rk]]
@@ -174,7 +171,6 @@ run_alm_pipeline <- function(
     fac_cov <- compute_factor_covariance(Sigma_bl, bs$beta_L, bs$beta_H, bs$eps_L, bs$eps_H)
     decomp <- compute_surplus_decomposition(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H)
 
-    # Validacao independente: QP irrestrito sem piso == decomposicao analitica em 3 vetores
     w_qp_uncon <- solve_surplus_qp(
       mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H,
       long_only = FALSE, liquidity_floor_cdi = 0
@@ -206,22 +202,24 @@ run_alm_pipeline <- function(
     )
 
     balanco_rows[[rk]] <- data.frame(
-      Regime_Key        = rk,
-      Regime            = bs$regime_nome,
-      W_fin_BRL_Mi      = bs$W_fin / 1e6,
-      H0_BRL_Mi         = bs$H0 / 1e6,
-      L0_BRL_Mi         = bs$L0 / 1e6,
-      Superavit_S0_Mi   = bs$S0 / 1e6,
-      Razao_h_H_sobre_W = bs$h,
-      Razao_l_L_sobre_W = bs$l,
-      Razao_s_S_sobre_W = bs$s,
-      Gap_JCurve_Mi     = bs$Gap_k / 1e6,
-      Piso_CDI          = bs$piso_liquidez,
-      Delta_Efetivo     = decomp$delta_efetivo,
-      Vol_L_USD_Real    = fac_cov$vol_L_aa,
-      Vol_H_USD_Real    = fac_cov$vol_H_aa,
-      row.names         = NULL,
-      stringsAsFactors  = FALSE
+      Regime_Key         = rk,
+      Regime             = bs$regime_nome,
+      Idade              = bs$idade_atual,
+      Consumo_Mensal_BRL = bs$C_bar_anual / 12,
+      W_fin_BRL_Mi       = bs$W_fin / 1e6,
+      H0_BRL_Mi          = bs$H0 / 1e6,
+      L0_BRL_Mi          = bs$L0 / 1e6,
+      Superavit_S0_Mi    = bs$S0 / 1e6,
+      Razao_h_H_sobre_W  = bs$h,
+      Razao_l_L_sobre_W  = bs$l,
+      Razao_s_S_sobre_W  = bs$s,
+      Gap_JCurve_Mi      = bs$Gap_k / 1e6,
+      Piso_CDI           = bs$piso_liquidez,
+      Delta_Efetivo      = decomp$delta_efetivo,
+      Vol_L_USD_Real     = fac_cov$vol_L_aa,
+      Vol_H_USD_Real     = fac_cov$vol_H_aa,
+      row.names          = NULL,
+      stringsAsFactors   = FALSE
     )
 
     decomp_rows[[rk]] <- data.frame(
@@ -238,11 +236,11 @@ run_alm_pipeline <- function(
     )
 
     pesos_rows[[rk]] <- as.data.frame(as.list(w_alm_qp), row.names = NULL) |>
-      dplyr::mutate(Carteira = paste0("ALM_", rk), Regime = bs$regime_nome, .before = 1L)
+      dplyr::mutate(Carteira = rk, Regime = bs$regime_nome, .before = 1L)
 
     metricas_rows[[paste0(rk, "_bl")]] <- data.frame(
       Regime            = bs$regime_nome,
-      Estrategia        = "BL Puro (Sem ALM)",
+      Estrategia        = "BL Puro",
       Ret_Excesso_Fin   = ev_bl_no_bal$ret_excesso_fin,
       Ret_Real_Fin      = ev_bl_no_bal$ret_real_fin,
       Asset_Vol_aa      = ev_bl_no_bal$asset_volatility,
@@ -255,7 +253,7 @@ run_alm_pipeline <- function(
     )
     metricas_rows[[paste0(rk, "_alm")]] <- data.frame(
       Regime            = bs$regime_nome,
-      Estrategia        = "ALM Otimo (Restrito)",
+      Estrategia        = "ALM Ótimo",
       Ret_Excesso_Fin   = ev_alm$ret_excesso_fin,
       Ret_Real_Fin      = ev_alm$ret_real_fin,
       Asset_Vol_aa      = ev_alm$asset_volatility,
@@ -272,63 +270,75 @@ run_alm_pipeline <- function(
     }
   }
 
-  balanco_df    <- dplyr::bind_rows(balanco_rows)
+  balanco_df      <- dplyr::bind_rows(balanco_rows)
   decomposicao_df <- dplyr::bind_rows(decomp_rows)
-  pesos_alm_df  <- dplyr::bind_rows(pesos_rows)
+  pesos_alm_df    <- dplyr::bind_rows(pesos_rows)
   metricas_alm_df <- dplyr::bind_rows(metricas_rows)
-  fluxos_df     <- dplyr::bind_rows(fluxos_list)
+  fluxos_df       <- dplyr::bind_rows(fluxos_list)
   rownames(balanco_df) <- rownames(decomposicao_df) <- rownames(pesos_alm_df) <- NULL
   rownames(metricas_alm_df) <- rownames(fluxos_df) <- NULL
 
-  # Delta-bars: Empreender vs Salario e Salario vs BL Puro
-  w_sal <- regimes_res$salario$w_alm_qp
-  w_emp <- regimes_res$empreender$w_alm_qp
+  # Delta-bars nos 3 contrastes mais reveladores
   delta_regimes_df <- data.frame(
-    Ativo               = ativos,
-    Salario_menos_BL    = unname(as.numeric(w_sal - w_bl_puro)),
-    Empreender_menos_BL = unname(as.numeric(w_emp - w_bl_puro)),
-    Empreender_menos_Sal = unname(as.numeric(w_emp - w_sal)),
-    row.names           = NULL,
-    stringsAsFactors    = FALSE
+    Ativo                     = ativos,
+    JovemEmp_menos_JovemCLT   = unname(as.numeric(regimes_res$jovem_empreendedor$w_alm_qp - regimes_res$jovem_clt$w_alm_qp)),
+    EmpMaduro_menos_SeniorCLT = unname(as.numeric(regimes_res$empresario_maduro$w_alm_qp - regimes_res$senior_clt$w_alm_qp)),
+    Aposentado_menos_BL       = unname(as.numeric(regimes_res$aposentado$w_alm_qp - w_bl_puro)),
+    row.names                 = NULL,
+    stringsAsFactors          = FALSE
   )
 
-  message("[3/4] Executando estudos de sensibilidade (Patrimonio, Dolarizacao do Consumo, J-curve)...")
+  message("[3/4] Executando estudos de sensibilidade (Patrimonio Maduros, Reserva Jovem Emp., Dolarizacao)...")
 
-  # --- Sensibilidade 1: Patrimonio Financeiro W_fin ---
-  w_seq <- as.numeric(unlist(alm_cfg$sensibilidades$w_fin_seq_brl))
-  sens_patrimonio <- dplyr::bind_rows(lapply(c("salario", "empreender"), function(rk) {
+  # --- Sensibilidade 1: Patrimonio Financeiro dos perfis maduros (40a) ---
+  w_mad_seq <- as.numeric(unlist(alm_cfg$sensibilidades$w_fin_maduros_seq_brl))
+  sens_patrimonio_maduros <- dplyr::bind_rows(lapply(c("senior_clt", "empresario_maduro"), function(rk) {
     reg_cfg <- alm_cfg$regimes[[rk]]
-    dplyr::bind_rows(lapply(w_seq, function(w_val) {
+    dplyr::bind_rows(lapply(w_mad_seq, function(w_val) {
       bs_i <- compute_balance_sheet(rk, reg_cfg, bal_cfg, ativos, w_fin_override = w_val)
       piso_i <- if (usar_piso) bs_i$piso_liquidez else 0
-      if (!isTRUE(bs_i$solvente) || piso_i > 1) {
-        return(NULL)
-      }
+      if (!isTRUE(bs_i$solvente) || piso_i > 1) return(NULL)
       w_i <- solve_surplus_qp(
         mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H,
         long_only = long_only, liquidity_floor_cdi = piso_i
       )
-      ev_i <- evaluate_alm_portfolio(
-        w_i, mu_bl, Sigma_bl, rf_real_usd, bs_i, bs_i$beta_L, bs_i$beta_H, bs_i$eps_L, bs_i$eps_H
-      )
       data.frame(
-        Regime_Key  = rk,
-        Regime      = bs_i$regime_nome,
-        W_fin_Mi    = w_val / 1e6,
-        Razao_s     = bs_i$s,
-        Piso_CDI    = piso_i,
-        Net_Vol_S   = ev_i$net_vol_sobre_S,
-        Ativo       = ativos,
-        Peso        = unname(as.numeric(w_i)),
-        row.names   = NULL,
+        Regime_Key = rk,
+        Regime     = bs_i$regime_nome,
+        W_fin_Mi   = w_val / 1e6,
+        Ativo      = ativos,
+        Peso       = unname(as.numeric(w_i)),
+        row.names  = NULL,
         stringsAsFactors = FALSE
       )
     }))
   }))
 
-  # --- Sensibilidade 2: Dolarizacao do Consumo Minimo (peso USD no passivo L_0) ---
+  # --- Sensibilidade 2: Reserva inicial do Jovem Empreendedor (R$ 50k -> R$ 600k) ---
+  w_je_seq <- as.numeric(unlist(alm_cfg$sensibilidades$w_fin_jovem_emp_seq_brl))
+  sens_patrimonio_jovem_emp <- dplyr::bind_rows(lapply(w_je_seq, function(w_val) {
+    bs_i <- compute_balance_sheet(
+      "jovem_empreendedor", alm_cfg$regimes$jovem_empreendedor, bal_cfg, ativos, w_fin_override = w_val
+    )
+    piso_i <- if (usar_piso) bs_i$piso_liquidez else 0
+    if (!isTRUE(bs_i$solvente) || piso_i > 1) return(NULL)
+    w_i <- solve_surplus_qp(
+      mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H,
+      long_only = long_only, liquidity_floor_cdi = piso_i
+    )
+    data.frame(
+      W_fin_Mil = w_val / 1e3,
+      Piso_CDI  = piso_i,
+      Ativo     = ativos,
+      Peso      = unname(as.numeric(w_i)),
+      row.names = NULL,
+      stringsAsFactors = FALSE
+    )
+  }))
+
+  # --- Sensibilidade 3: Dolarizacao do Consumo Minimo (0% a 35% USD) ---
   usd_seq <- as.numeric(unlist(alm_cfg$sensibilidades$peso_consumo_usd_seq))
-  sens_dolarizacao <- dplyr::bind_rows(lapply(regime_keys, function(rk) {
+  sens_dolarizacao <- dplyr::bind_rows(lapply(c("senior_clt", "empresario_maduro", "aposentado"), function(rk) {
     reg_cfg <- alm_cfg$regimes[[rk]]
     dplyr::bind_rows(lapply(usd_seq, function(p_usd) {
       bs_i <- compute_balance_sheet(
@@ -352,59 +362,30 @@ run_alm_pipeline <- function(
     }))
   }))
 
-  # --- Sensibilidade 3: Duracao da J-curve no regime Empreender (k = 0..4 anos) ---
-  j_seq <- as.integer(unlist(alm_cfg$sensibilidades$j_curve_anos_seq))
-  sens_jcurve <- dplyr::bind_rows(lapply(j_seq, function(k_val) {
-    bs_i <- compute_balance_sheet(
-      "empreender", alm_cfg$regimes$empreender, bal_cfg, ativos, j_curve_anos_override = k_val
-    )
-    piso_i <- if (usar_piso) bs_i$piso_liquidez else 0
-    w_i <- solve_surplus_qp(
-      mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H,
-      long_only = long_only, liquidity_floor_cdi = piso_i
-    )
-    ev_i <- evaluate_alm_portfolio(
-      w_i, mu_bl, Sigma_bl, rf_real_usd, bs_i, bs_i$beta_L, bs_i$beta_H, bs_i$eps_L, bs_i$eps_H
-    )
-    data.frame(
-      J_Curve_Anos = k_val,
-      H0_Mi        = bs_i$H0 / 1e6,
-      S0_Mi        = bs_i$S0 / 1e6,
-      Gap_Mi       = bs_i$Gap_k / 1e6,
-      Piso_CDI     = piso_i,
-      Asset_Vol    = ev_i$asset_volatility,
-      Net_Vol_S    = ev_i$net_vol_sobre_S,
-      Ativo        = ativos,
-      Peso         = unname(as.numeric(w_i)),
-      row.names    = NULL,
-      stringsAsFactors = FALSE
-    )
-  }))
-
   message("[4/4] Salvando data/resultados_alm.rda...")
   resultados_alm <- list(
-    config               = alm_cfg,
-    ativos               = ativos,
-    rf_real_usd          = rf_real_usd,
-    delta                = delta,
-    w_bl_puro            = w_bl_puro,
-    audit_fator_consumo  = audit_fator,
-    regimes              = regimes_res,
-    balanco_df           = balanco_df,
-    decomposicao_df      = decomposicao_df,
-    pesos_alm_df         = pesos_alm_df,
-    delta_regimes_df     = delta_regimes_df,
-    metricas_alm_df      = metricas_alm_df,
-    fluxos_df            = fluxos_df,
-    sens_patrimonio      = sens_patrimonio,
-    sens_dolarizacao     = sens_dolarizacao,
-    sens_jcurve          = sens_jcurve,
-    max_err_decomp_vs_qp = max_err_decomp_vs_qp
+    config                    = alm_cfg,
+    ativos                    = ativos,
+    rf_real_usd               = rf_real_usd,
+    delta                     = delta,
+    w_bl_puro                 = w_bl_puro,
+    audit_fator_consumo       = audit_fator,
+    regimes                   = regimes_res,
+    balanco_df                = balanco_df,
+    decomposicao_df           = decomposicao_df,
+    pesos_alm_df              = pesos_alm_df,
+    delta_regimes_df          = delta_regimes_df,
+    metricas_alm_df           = metricas_alm_df,
+    fluxos_df                 = fluxos_df,
+    sens_patrimonio_maduros   = sens_patrimonio_maduros,
+    sens_patrimonio_jovem_emp = sens_patrimonio_jovem_emp,
+    sens_dolarizacao          = sens_dolarizacao,
+    max_err_decomp_vs_qp      = max_err_decomp_vs_qp
   )
 
   dir.create(dirname(output_path), recursive = TRUE, showWarnings = FALSE)
   save(resultados_alm, file = output_path, compress = "xz")
-  message(sprintf("Concluido! Resultados ALM salvos em: %s", output_path))
+  message(sprintf("Concluido! Resultados ALM (5 perfis) salvos em: %s", output_path))
   invisible(resultados_alm)
 }
 
