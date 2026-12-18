@@ -30,35 +30,35 @@ black_litterman:
   # Bitcoin mantido sem view (neutro no equilibrio) por forcas opostas
   views:
     - name: "NTNB_vs_CDI"
-      description: "NTN-B travando IPCA + 7,0% vs. CDI real de IPCA + 5,5% (+1,50% a.a., spread livre de cambio)"
+      description: "Carrego travado da NTN-B (IPCA + 7,0% a 7,5%) vs. CDI real medio de ciclo (~IPCA + 5,25% a 5,5%): +1,75% a.a., livre de cambio"
       picking:
         NTNB: 1.0
         CDI: -1.0
-      expected_excess_return: 0.015
-      confidence: 0.75
+      expected_excess_return: 0.0175
+      confidence: 0.80
 
     - name: "Mag7_vs_SP493"
-      description: "Mag7 supera S&P 500 ex-Mag7 em +2,00% a.a. em USD real"
+      description: "Mag7 supera S&P 500 ex-Mag7 em apenas +0,50% a.a. (abaixo do equilibrio +1,86%): crescimento de IA ja precificado em multiplos esticados, baixa conviccao global"
       picking:
         Mag7: 1.0
         SP500_ex_Mag7: -1.0
-      expected_excess_return: 0.020
-      confidence: 0.45
+      expected_excess_return: 0.005
+      confidence: 0.30
 
     - name: "Bolsa_BR_vs_CDI"
-      description: "Premio de bolsa brasileira sobre CDI (+3,50% a.a., livre de cambio), com alta incerteza fiscal"
+      description: "Premio estrutural da bolsa brasileira sobre CDI (+7,00% a.a., horizonte 5-10a): valuation comprimido (~7-8x P/L, E/P ~12-13% real) e vantagem informacional local"
       picking:
         Bolsa_BR: 1.0
         CDI: -1.0
-      expected_excess_return: 0.035
-      confidence: 0.25
+      expected_excess_return: 0.070
+      confidence: 0.55
 
     - name: "US_Bonds_juros_eua"
-      description: "Normalizacao gradual dos juros reais longos nos EUA favorece Treasuries (+1,50% sobre juro real curto USD, ~CPI + 3,5%)"
+      description: "Juro real longo nos EUA elevado (TIPS 10a ~2,5%-2,9%) sustenta premio de +1,00% sobre juro real curto USD (~CPI + 3,0%), moderado por risco fiscal americano"
       picking:
         US_Bonds: 1.0
-      expected_excess_return: 0.015
-      confidence: 0.40
+      expected_excess_return: 0.010
+      confidence: 0.35
 
 otimizacao:
   long_only: true
