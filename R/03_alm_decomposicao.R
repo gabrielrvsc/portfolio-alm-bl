@@ -1,7 +1,8 @@
 # ==============================================================================
 # 03_alm_decomposicao.R
-# Modelo Fatorial em USD Real (H_0 e L_0) e Decomposicao Analitica Fechada:
-#   w_ALM* = (S_0 / W_fin) w_tan^BL + (L_0 / W_fin) beta_L - (H_0 / W_fin) beta_H
+# Modelo Fatorial em USD Real (H_0, L_0 e Reserva E_0 em CDI) e Decomposicao
+# Analitica Fechada sobre o Patrimonio Investivel W_inv = W_fin - E_0:
+#   w_inv* = (S_0/W_inv) w_tan^BL + (L_0/W_inv) beta_L - (H_0/W_inv) beta_H - (E_0/W_inv) e_CDI
 # Inclui auditoria empirica do fator cambial-inflacionario r_brl_usd_real.
 # ==============================================================================
 
@@ -26,16 +27,15 @@ audit_brl_consumption_factor <- function(retornos_mensais, fatores_macro_mensais
   sm <- summary(fit)
 
   list(
-    r_squared          = sm$r.squared,
-    adj_r_squared      = sm$adj.r.squared,
-    coefs              = stats::coef(fit),
-    residual_vol_aa    = sm$sigma * sqrt(12),
+    r_squared           = sm$r.squared,
+    adj_r_squared       = sm$adj.r.squared,
+    coefs               = stats::coef(fit),
+    residual_vol_aa     = sm$sigma * sqrt(12),
     vol_brl_usd_real_aa = stats::sd(df$r_brl_usd_real) * sqrt(12)
   )
 }
 
-#' Constroi a matriz de covariancia aumentada (n+2) x (n+2) para (ativos, L_consumo, H_humano)
-#' assumindo R_L = beta_L' R_fin + eps_L e R_H = beta_H' R_fin + eps_H com choques ortogonais.
+#' Constroi a matriz de covariancia aumentada (n+2) x (n+2) para (ativos, L_consumo, H_humano).
 compute_factor_covariance <- function(Sigma_bl, beta_L, beta_H, eps_L, eps_H) {
   Sigma_bl <- validate_psd_matrix(Sigma_bl, "Sigma_BL")
   ativos <- colnames(Sigma_bl)
@@ -63,7 +63,6 @@ compute_factor_covariance <- function(Sigma_bl, beta_L, beta_H, eps_L, eps_H) {
   nomes <- c(ativos, "L_consumo", "H_humano")
   dimnames(Sigma_aug) <- list(nomes, nomes)
 
-  # Validar bloco ativo positivo-definido (H_humano pode ser exatamente zero quando H_0 = 0)
   active_idx <- if (var_H > 1e-12) seq_len(n + 2L) else seq_len(n + 1L)
   validate_psd_matrix(Sigma_aug[active_idx, active_idx, drop = FALSE], "Sigma_aug")
 
@@ -79,48 +78,52 @@ compute_factor_covariance <- function(Sigma_bl, beta_L, beta_H, eps_L, eps_H) {
   )
 }
 
-#' Calcula a decomposicao analitica fechada do Surplus Black-Litterman em 3 vetores:
-#' w_ALM* = s * w_tan^BL + l * beta_L - h * beta_H (+ ajuste orcamentario exato se sum != 1)
+#' Calcula a decomposicao analitica fechada sobre o patrimonio investivel W_inv = W_fin - E_0:
+#'   w_inv* = s_inv * w_tan^BL + l_inv * beta_L - h_inv * beta_H - e_inv * e_CDI
 compute_surplus_decomposition <- function(mu_bl, Sigma_bl, delta, bs, beta_L, beta_H) {
-  if (!isTRUE(bs$solvente) || bs$s <= 0) {
-    stop(sprintf("Regime '%s' insolvente (S_0 <= 0); otimizacao de superavit indefinida.", bs$regime_key))
+  if (!isTRUE(bs$solvente) || bs$S0 <= 0) {
+    stop(sprintf("Regime '%s' insolvente (S_0 <= 0).", bs$regime_key))
   }
+  if (bs$W_inv <= 0) {
+    stop(sprintf("Regime '%s' sem patrimonio investivel positivo (W_inv <= 0).", bs$regime_key))
+  }
+
   Sigma_bl <- validate_psd_matrix(Sigma_bl, "Sigma_BL")
   ativos <- colnames(Sigma_bl)
   bL <- as.numeric(beta_L[ativos])
   bH <- as.numeric(beta_H[ativos])
-  names(bL) <- ativos
-  names(bH) <- ativos
+  e_cdi <- as.numeric(ativos == "CDI")
+  names(bL) <- names(bH) <- names(e_cdi) <- ativos
 
   # 1. Carteira tangente Black-Litterman (1'w = 1)
   w_tan_bl <- solve_bl_unconstrained(mu_bl, Sigma_bl, delta, budget_constraint = TRUE)
 
-  # 2. Os 3 vetores da decomposicao economica
-  v_superavit <- bs$s * w_tan_bl
-  v_hedge_L   <- bs$l * bL
-  v_hedge_H   <- -bs$h * bH
+  # 2. Os 4 vetores da decomposicao sobre W_inv
+  v_superavit <- bs$s_inv * w_tan_bl
+  v_hedge_L   <- bs$l_inv * bL
+  v_hedge_H   <- -bs$h_inv * bH
+  v_reserva_E <- -bs$e_inv * e_cdi
 
-  # Termo de ajuste orcamentario (exatamente zero quando sum(bL) == sum(bH) == 1)
   Sigma_inv <- solve(Sigma_bl)
   ones <- rep(1, length(ativos))
   S_inv_1 <- as.numeric(Sigma_inv %*% ones)
   w_min_var <- S_inv_1 / sum(S_inv_1)
   names(w_min_var) <- ativos
 
-  soma_parcial <- sum(v_superavit + v_hedge_L + v_hedge_H)
+  soma_parcial <- sum(v_superavit + v_hedge_L + v_hedge_H + v_reserva_E)
   v_ajuste_orc <- (1 - soma_parcial) * w_min_var
 
-  w_alm_irrestrito <- v_superavit + v_hedge_L + v_hedge_H + v_ajuste_orc
-  validate_weights_sum(w_alm_irrestrito, "w_alm_irrestrito")
+  w_inv_irrestrito <- v_superavit + v_hedge_L + v_hedge_H + v_reserva_E + v_ajuste_orc
+  validate_weights_sum(w_inv_irrestrito, "w_inv_irrestrito")
 
-  # 3. Verificacao independente direta via Lagrange da utilidade do superavit (delta_ef = delta / s)
-  delta_ef <- delta / bs$s
-  w_hedge <- bs$l * bL - bs$h * bH
-  mu_eff <- as.numeric(mu_bl) + delta_ef * as.numeric(Sigma_bl %*% w_hedge)
+  # 3. Validacao independente direta via Lagrange sobre W_inv (delta_ef = delta / s_inv)
+  delta_ef <- delta / bs$s_inv
+  w_hedge_inv <- bs$l_inv * bL - bs$h_inv * bH - bs$e_inv * e_cdi
+  mu_eff <- as.numeric(mu_bl) + delta_ef * as.numeric(Sigma_bl %*% w_hedge_inv)
   w_lagrange_direto <- solve_bl_unconstrained(mu_eff, Sigma_bl, delta_ef, budget_constraint = TRUE)
-  err_decomp <- max(abs(w_alm_irrestrito - w_lagrange_direto))
+  err_decomp <- max(abs(w_inv_irrestrito - w_lagrange_direto))
   if (err_decomp > 1e-10) {
-    stop(sprintf("Divergencia entre decomposicao em 3 vetores e Lagrange direto (%.3e).", err_decomp))
+    stop(sprintf("Divergencia entre decomposicao analitica e Lagrange direto (%.3e).", err_decomp))
   }
 
   list(
@@ -128,8 +131,10 @@ compute_surplus_decomposition <- function(mu_bl, Sigma_bl, delta, bs, beta_L, be
     v_superavit      = v_superavit,
     v_hedge_L        = v_hedge_L,
     v_hedge_H        = v_hedge_H,
+    v_reserva_E      = v_reserva_E,
     v_ajuste_orc     = v_ajuste_orc,
-    w_alm_irrestrito = w_alm_irrestrito,
+    w_inv_irrestrito = w_inv_irrestrito,
+    w_hedge_inv      = w_hedge_inv,
     delta_efetivo    = delta_ef,
     err_decomp       = err_decomp
   )

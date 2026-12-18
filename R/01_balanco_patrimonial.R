@@ -2,9 +2,9 @@
 # 01_balanco_patrimonial.R
 # Modulo de Balanco Patrimonial Ampliado para Personal ALM (Ciclo de Vida):
 # - Curvas flexiveis de renda real por idade (J-curve + rampa, 2 estagios, g constante)
-# - Passivo de consumo minimo L_0 (80% BRL / 20% USD padrao) e vetor beta_L
+# - Passivo de consumo minimo L_0 (peso BRL configuravel por perfil) e vetor beta_L
+# - Separacao Cash Bucket: W_fin = E_0 (Reserva CDI) + W_inv (patrimonio investivel)
 # - Superavit economico S_0 = W_fin + H_0 - L_0 (com verificacao de solvencia)
-# - Deficit da J-curve (Gap_k) e piso minimo de liquidez em CDI (Gap_k / W_fin)
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -40,6 +40,12 @@ load_alm_config <- function(path = "config/alm_scenarios.yaml", ativos) {
     }
     cfg$regimes[[reg_name]]$beta_H_vec <- as.numeric(bh[ativos])
     names(cfg$regimes[[reg_name]]$beta_H_vec) <- ativos
+
+    rp_brl <- as.numeric(reg$peso_consumo_brl %||% p_brl)
+    if (!is.finite(rp_brl) || rp_brl < 0 || rp_brl > 1) {
+      stop(sprintf("peso_consumo_brl invalido no regime '%s'.", reg_name))
+    }
+    cfg$regimes[[reg_name]]$peso_consumo_brl <- rp_brl
   }
 
   cfg
@@ -114,7 +120,7 @@ compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_o
   T_L <- max(1L, idade_vida - idade_atual)
 
   w_brl_nom <- if (is.null(peso_consumo_brl_override)) {
-    as.numeric(bal_cfg$peso_consumo_brl)
+    as.numeric(regime_cfg$peso_consumo_brl %||% bal_cfg$peso_consumo_brl)
   } else {
     as.numeric(peso_consumo_brl_override)
   }
@@ -149,7 +155,7 @@ compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_o
   )
 }
 
-#' Calcula o balanco patrimonial completo (W_fin, H_0, L_0, S_0 e Gap_k) para um perfil.
+#' Calcula o balanco patrimonial completo com Cash Bucket (W_fin = E_0 + W_inv).
 compute_balance_sheet <- function(
     regime_key,
     regime_cfg,
@@ -172,18 +178,34 @@ compute_balance_sheet <- function(
   H0 <- pv_cashflows(cf_H, as.numeric(regime_cfg$taxa_desconto_H))
 
   S0 <- W_fin + H0 - liab$L0
-  l <- liab$L0 / W_fin
-  h <- H0 / W_fin
-  s <- S0 / W_fin
 
-  # Deficit da J-curve: soma descontada de max(0, C_bar - Y_t) durante fase ativa de renda baixa
+  # Deficit da J-curve e Reserva de Emergencia em CDI (Cash Bucket E_0)
   if (T_H > 0L) {
     deficits <- pmax(0, liab$C_bar_anual - cf_H)
     Gap_k <- pv_cashflows(deficits, as.numeric(regime_cfg$taxa_desconto_gap))
   } else {
     Gap_k <- 0
   }
-  piso_liquidez <- Gap_k / W_fin
+  meses_emerg <- as.numeric(regime_cfg$meses_reserva_emergencia %||% 0)
+  Reserva_Emerg <- meses_emerg * (liab$C_bar_anual / 12)
+  E0 <- max(Gap_k, Reserva_Emerg)
+  W_inv <- W_fin - E0
+
+  # Razoes sobre W_fin (consolidado) e sobre W_inv (patrimonio investivel)
+  l <- liab$L0 / W_fin
+  h <- H0 / W_fin
+  s <- S0 / W_fin
+  frac_E0 <- min(1, max(0, E0 / W_fin))
+  frac_Winv <- 1 - frac_E0
+
+  if (W_inv > 0) {
+    l_inv <- liab$L0 / W_inv
+    h_inv <- H0 / W_inv
+    e_inv <- E0 / W_inv
+    s_inv <- S0 / W_inv
+  } else {
+    l_inv <- h_inv <- e_inv <- s_inv <- NA_real_
+  }
 
   T_max <- max(liab$T_L, T_H)
   y_vec <- numeric(T_max)
@@ -207,6 +229,12 @@ compute_balance_sheet <- function(
     regime_nome      = regime_cfg$nome,
     idade_atual      = idade_atual,
     W_fin            = W_fin,
+    E0               = E0,
+    W_inv            = W_inv,
+    frac_E0          = frac_E0,
+    frac_Winv        = frac_Winv,
+    meses_emerg      = meses_emerg,
+    Reserva_Emerg    = Reserva_Emerg,
     C_bar_anual      = liab$C_bar_anual,
     T_L              = liab$T_L,
     T_H              = T_H,
@@ -224,8 +252,11 @@ compute_balance_sheet <- function(
     l                = l,
     h                = h,
     s                = s,
+    l_inv            = l_inv,
+    h_inv            = h_inv,
+    e_inv            = e_inv,
+    s_inv            = s_inv,
     Gap_k            = Gap_k,
-    piso_liquidez    = piso_liquidez,
     solvente         = (S0 > 0),
     fluxos_df        = fluxos_df
   )

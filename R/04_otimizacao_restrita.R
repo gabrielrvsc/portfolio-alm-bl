@@ -1,8 +1,8 @@
 # ==============================================================================
 # 04_otimizacao_restrita.R
-# Otimizacao Quadratica Restrita do Superavit (Long-Only + Piso de Liquidez, sem tetos),
-# comparacao entre Asset Volatility vs. Net Surplus Volatility e geracao dos estudos
-# de sensibilidade para os 5 perfis de ciclo de vida da Etapa 3 (ALM).
+# Otimizacao Quadratica Livre sobre o Patrimonio Investivel W_inv = W_fin - E_0
+# (sem piso artificial de CDI no otimizador — liquidez entra via Cash Bucket E_0),
+# comparacao Asset Vol vs. Net Surplus Vol e 3 sensibilidades para os 5 perfis.
 # ==============================================================================
 
 suppressPackageStartupMessages({
@@ -14,9 +14,8 @@ suppressPackageStartupMessages({
 source("R/01_balanco_patrimonial.R")
 source("R/03_alm_decomposicao.R")
 
-#' Resolve o problema quadratico do superavit ALM:
-#'   max_w  mu_BL' w - (delta_ef / 2) * (w - w_hedge)' Sigma_BL (w - w_hedge)
-#' sujeito a sum(w) = 1, w >= 0 (se long_only) e w["CDI"] >= piso_liquidez.
+#' Resolve o problema quadratico livre (apenas long-only opcional, sem piso em CDI)
+#' sobre o patrimonio investivel W_inv = W_fin - E_0 e retorna w_inv e w_total.
 solve_surplus_qp <- function(
     mu_bl,
     Sigma_bl,
@@ -24,25 +23,30 @@ solve_surplus_qp <- function(
     bs,
     beta_L,
     beta_H,
-    long_only           = TRUE,
-    liquidity_floor_cdi = 0
+    long_only = TRUE
 ) {
-  if (!isTRUE(bs$solvente) || bs$s <= 0) {
+  if (!isTRUE(bs$solvente) || bs$S0 <= 0) {
     stop(sprintf("Regime '%s' insolvente (S_0 <= 0).", bs$regime_key))
   }
-  if (!is.finite(liquidity_floor_cdi) || liquidity_floor_cdi < 0 || liquidity_floor_cdi > 1) {
-    stop(sprintf("Piso de liquidez em CDI fora de [0, 1]: %.4f", liquidity_floor_cdi))
-  }
-
   Sigma_bl <- validate_psd_matrix(Sigma_bl, "Sigma_BL")
   ativos <- colnames(Sigma_bl)
   n <- length(ativos)
+  e_cdi <- as.numeric(ativos == "CDI")
+  names(e_cdi) <- ativos
 
-  delta_ef <- delta / bs$s
-  w_hedge <- bs$l * as.numeric(beta_L[ativos]) - bs$h * as.numeric(beta_H[ativos])
+  # Caso extremo em que a reserva E_0 consome 100% de W_fin
+  if (bs$W_inv <= 0) {
+    w_zero <- stats::setNames(numeric(n), ativos)
+    return(list(w_inv = w_zero, w_total = e_cdi))
+  }
+
+  delta_ef <- delta / bs$s_inv
+  w_hedge_inv <- bs$l_inv * as.numeric(beta_L[ativos]) -
+                 bs$h_inv * as.numeric(beta_H[ativos]) -
+                 bs$e_inv * e_cdi
 
   Dmat <- delta_ef * Sigma_bl
-  dvec <- as.numeric(mu_bl) + delta_ef * as.numeric(Sigma_bl %*% w_hedge)
+  dvec <- as.numeric(mu_bl) + delta_ef * as.numeric(Sigma_bl %*% w_hedge_inv)
 
   Amat <- matrix(1, nrow = n, ncol = 1L)
   bvec <- 1
@@ -53,33 +57,25 @@ solve_surplus_qp <- function(
     bvec <- c(bvec, rep(0, n))
   }
 
-  if (liquidity_floor_cdi > 0) {
-    cdi_idx <- match("CDI", ativos)
-    if (is.na(cdi_idx)) stop("Ativo 'CDI' nao encontrado para aplicar piso de liquidez.")
-    v_cdi <- numeric(n)
-    v_cdi[cdi_idx] <- 1
-    Amat <- cbind(Amat, v_cdi)
-    bvec <- c(bvec, liquidity_floor_cdi)
-  }
-
   sol <- quadprog::solve.QP(Dmat = Dmat, dvec = dvec, Amat = Amat, bvec = bvec, meq = meq)
-  w <- sol$solution
+  w_inv <- sol$solution
   if (long_only) {
-    w[abs(w) < 1e-10 & w < 0] <- 0
+    w_inv[abs(w_inv) < 1e-10 & w_inv < 0] <- 0
   }
-  w <- w / sum(w)
-  names(w) <- ativos
-  validate_weights_sum(w, "solve_surplus_qp")
+  w_inv <- w_inv / sum(w_inv)
+  names(w_inv) <- ativos
+  validate_weights_sum(w_inv, "w_inv")
 
-  if (liquidity_floor_cdi > 0 && w["CDI"] < liquidity_floor_cdi - 1e-6) {
-    stop("Piso de liquidez em CDI violado na solucao QP.")
-  }
-  w
+  w_total <- bs$frac_E0 * e_cdi + bs$frac_Winv * w_inv
+  names(w_total) <- ativos
+  validate_weights_sum(w_total, "w_total")
+
+  list(w_inv = w_inv, w_total = w_total)
 }
 
-#' Avalia metricas financeiras isoladas (Asset Vol) e do balanco economico (Net Vol).
+#' Avalia metricas financeiras isoladas (Asset Vol) e do balanco consolidado (Net Vol).
 evaluate_alm_portfolio <- function(
-    w,
+    w_total,
     mu_bl,
     Sigma_bl,
     rf_real_usd,
@@ -90,7 +86,7 @@ evaluate_alm_portfolio <- function(
     eps_H
 ) {
   ativos <- colnames(Sigma_bl)
-  w <- as.numeric(w[ativos])
+  w <- as.numeric(w_total[ativos])
   bL <- as.numeric(beta_L[ativos])
   bH <- as.numeric(beta_H[ativos])
 
@@ -102,8 +98,8 @@ evaluate_alm_portfolio <- function(
   net_vol_W <- sqrt(max(0, var_net_sist + var_net_idio))
   net_vol_S <- net_vol_W / bs$s
 
-  w_hedge <- bs$l * bL - bs$h * bH
-  te_hedge <- sqrt(max(0, as.numeric(crossprod(w - w_hedge, Sigma_bl %*% (w - w_hedge)))))
+  w_hedge_tot <- bs$l * bL - bs$h * bH
+  te_hedge <- sqrt(max(0, as.numeric(crossprod(w - w_hedge_tot, Sigma_bl %*% (w - w_hedge_tot)))))
 
   list(
     ret_excesso_fin   = st_fin$retorno_excesso,
@@ -116,7 +112,7 @@ evaluate_alm_portfolio <- function(
   )
 }
 
-#' Executa o pipeline completo de ALM (5 perfis de ciclo de vida) e salva em .rda.
+#' Executa o pipeline completo de ALM (Cash Bucket + 5 perfis) e salva em .rda.
 run_alm_pipeline <- function(
     bl_results_path = "data/resultados_bl_base.rda",
     data_path       = "data/retornos_usd_real.rda",
@@ -137,10 +133,9 @@ run_alm_pipeline <- function(
   rf_real_usd <- resultados_bl$rf_real_usd
   w_bl_puro   <- resultados_bl$carteiras$BL_LongOnly
 
-  alm_cfg <- load_alm_config(alm_config_path, ativos)
-  bal_cfg <- alm_cfg$balanco_base
+  alm_cfg   <- load_alm_config(alm_config_path, ativos)
+  bal_cfg   <- alm_cfg$balanco_base
   long_only <- isTRUE(alm_cfg$otimizacao_alm$long_only)
-  usar_piso <- isTRUE(alm_cfg$otimizacao_alm$aplicar_piso_liquidez)
 
   message("[1/4] Auditando fator empirico de consumo BRL em USD Real (r_brl_usd_real)...")
   audit_fator <- audit_brl_consumption_factor(
@@ -149,14 +144,15 @@ run_alm_pipeline <- function(
     ativos                = ativos
   )
 
-  message("[2/4] Calculando balancos, decomposicao fechada e carteiras otimas para os 5 perfis...")
-  regime_keys <- names(alm_cfg$regimes)
-  regimes_res <- list()
-  balanco_rows <- list()
-  decomp_rows  <- list()
-  pesos_rows   <- list()
+  message("[2/4] Calculando balancos (Cash Bucket E_0 + W_inv), decomposicao e carteiras otimas...")
+  regime_keys   <- names(alm_cfg$regimes)
+  regimes_res   <- list()
+  balanco_rows  <- list()
+  decomp_rows   <- list()
+  pesos_rows    <- list()
+  pesos_inv_rows <- list()
   metricas_rows <- list()
-  fluxos_list  <- list()
+  fluxos_list   <- list()
 
   max_err_decomp_vs_qp <- 0
 
@@ -166,38 +162,30 @@ run_alm_pipeline <- function(
   for (rk in regime_keys) {
     reg_cfg <- alm_cfg$regimes[[rk]]
     bs <- compute_balance_sheet(rk, reg_cfg, bal_cfg, ativos)
-    stopifnot(isTRUE(bs$solvente), bs$piso_liquidez <= 1)
+    stopifnot(isTRUE(bs$solvente), bs$W_inv > 0)
 
     fac_cov <- compute_factor_covariance(Sigma_bl, bs$beta_L, bs$beta_H, bs$eps_L, bs$eps_H)
-    decomp <- compute_surplus_decomposition(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H)
+    decomp  <- compute_surplus_decomposition(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H)
 
-    w_qp_uncon <- solve_surplus_qp(
-      mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H,
-      long_only = FALSE, liquidity_floor_cdi = 0
-    )
-    err_qp <- max(abs(w_qp_uncon - decomp$w_alm_irrestrito))
+    qp_uncon <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H, long_only = FALSE)
+    err_qp <- max(abs(qp_uncon$w_inv - decomp$w_inv_irrestrito))
     stopifnot(err_qp < 1e-10)
     max_err_decomp_vs_qp <- max(max_err_decomp_vs_qp, decomp$err_decomp, err_qp)
 
-    piso_ef <- if (usar_piso) bs$piso_liquidez else 0
-    w_alm_qp <- solve_surplus_qp(
-      mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H,
-      long_only = long_only, liquidity_floor_cdi = piso_ef
-    )
+    qp_res <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H, long_only = long_only)
+    w_inv   <- qp_res$w_inv
+    w_total <- qp_res$w_total
 
-    ev_bl_no_bal <- evaluate_alm_portfolio(
-      w_bl_puro, mu_bl, Sigma_bl, rf_real_usd, bs, bs$beta_L, bs$beta_H, bs$eps_L, bs$eps_H
-    )
-    ev_alm <- evaluate_alm_portfolio(
-      w_alm_qp, mu_bl, Sigma_bl, rf_real_usd, bs, bs$beta_L, bs$beta_H, bs$eps_L, bs$eps_H
-    )
+    ev_bl  <- evaluate_alm_portfolio(w_bl_puro, mu_bl, Sigma_bl, rf_real_usd, bs, bs$beta_L, bs$beta_H, bs$eps_L, bs$eps_H)
+    ev_alm <- evaluate_alm_portfolio(w_total,   mu_bl, Sigma_bl, rf_real_usd, bs, bs$beta_L, bs$beta_H, bs$eps_L, bs$eps_H)
 
     regimes_res[[rk]] <- list(
       bs       = bs,
       fac_cov  = fac_cov,
       decomp   = decomp,
-      w_alm_qp = w_alm_qp,
-      ev_bl    = ev_bl_no_bal,
+      w_inv    = w_inv,
+      w_total  = w_total,
+      ev_bl    = ev_bl,
       ev_alm   = ev_alm
     )
 
@@ -206,15 +194,17 @@ run_alm_pipeline <- function(
       Regime             = bs$regime_nome,
       Idade              = bs$idade_atual,
       Consumo_Mensal_BRL = bs$C_bar_anual / 12,
+      Peso_BRL_Consumo   = bs$peso_consumo_brl,
       W_fin_BRL_Mi       = bs$W_fin / 1e6,
+      E0_CDI_Mil         = bs$E0 / 1e3,
+      Frac_E0            = bs$frac_E0,
+      W_inv_BRL_Mi       = bs$W_inv / 1e6,
       H0_BRL_Mi          = bs$H0 / 1e6,
       L0_BRL_Mi          = bs$L0 / 1e6,
       Superavit_S0_Mi    = bs$S0 / 1e6,
-      Razao_h_H_sobre_W  = bs$h,
-      Razao_l_L_sobre_W  = bs$l,
-      Razao_s_S_sobre_W  = bs$s,
-      Gap_JCurve_Mi      = bs$Gap_k / 1e6,
-      Piso_CDI           = bs$piso_liquidez,
+      Razao_h_inv        = bs$h_inv,
+      Razao_l_inv        = bs$l_inv,
+      Razao_s_inv        = bs$s_inv,
       Delta_Efetivo      = decomp$delta_efetivo,
       Vol_L_USD_Real     = fac_cov$vol_L_aa,
       Vol_H_USD_Real     = fac_cov$vol_H_aa,
@@ -229,114 +219,104 @@ run_alm_pipeline <- function(
       Superavit_BL     = unname(as.numeric(decomp$v_superavit)),
       Hedge_Consumo_L0 = unname(as.numeric(decomp$v_hedge_L)),
       Hedge_Renda_H0   = unname(as.numeric(decomp$v_hedge_H)),
-      ALM_Irrestrito   = unname(as.numeric(decomp$w_alm_irrestrito)),
-      ALM_Restrito_QP  = unname(as.numeric(w_alm_qp)),
+      Reserva_E0_CDI   = unname(as.numeric(decomp$v_reserva_E)),
+      ALM_Irrestrito   = unname(as.numeric(decomp$w_inv_irrestrito)),
+      ALM_Investivel   = unname(as.numeric(w_inv)),
       row.names        = NULL,
       stringsAsFactors = FALSE
     )
 
-    pesos_rows[[rk]] <- as.data.frame(as.list(w_alm_qp), row.names = NULL) |>
+    pesos_rows[[rk]] <- as.data.frame(as.list(w_total), row.names = NULL) |>
+      dplyr::mutate(Carteira = rk, Regime = bs$regime_nome, .before = 1L)
+    pesos_inv_rows[[rk]] <- as.data.frame(as.list(w_inv), row.names = NULL) |>
       dplyr::mutate(Carteira = rk, Regime = bs$regime_nome, .before = 1L)
 
     metricas_rows[[paste0(rk, "_bl")]] <- data.frame(
-      Regime            = bs$regime_nome,
-      Estrategia        = "BL Puro",
-      Ret_Excesso_Fin   = ev_bl_no_bal$ret_excesso_fin,
-      Ret_Real_Fin      = ev_bl_no_bal$ret_real_fin,
-      Asset_Vol_aa      = ev_bl_no_bal$asset_volatility,
-      Sharpe_Fin        = ev_bl_no_bal$sharpe_fin,
-      Net_Vol_sobre_W   = ev_bl_no_bal$net_vol_sobre_W,
-      Net_Vol_sobre_S   = ev_bl_no_bal$net_vol_sobre_S,
-      TE_vs_Hedge       = ev_bl_no_bal$te_hedge,
-      row.names         = NULL,
-      stringsAsFactors  = FALSE
+      Regime          = bs$regime_nome,
+      Estrategia      = "BL Puro",
+      Ret_Excesso_Fin = ev_bl$ret_excesso_fin,
+      Ret_Real_Fin    = ev_bl$ret_real_fin,
+      Asset_Vol_aa    = ev_bl$asset_volatility,
+      Sharpe_Fin      = ev_bl$sharpe_fin,
+      Net_Vol_sobre_W = ev_bl$net_vol_sobre_W,
+      Net_Vol_sobre_S = ev_bl$net_vol_sobre_S,
+      TE_vs_Hedge     = ev_bl$te_hedge,
+      row.names       = NULL,
+      stringsAsFactors = FALSE
     )
     metricas_rows[[paste0(rk, "_alm")]] <- data.frame(
-      Regime            = bs$regime_nome,
-      Estrategia        = "ALM Ótimo",
-      Ret_Excesso_Fin   = ev_alm$ret_excesso_fin,
-      Ret_Real_Fin      = ev_alm$ret_real_fin,
-      Asset_Vol_aa      = ev_alm$asset_volatility,
-      Sharpe_Fin        = ev_alm$sharpe_fin,
-      Net_Vol_sobre_W   = ev_alm$net_vol_sobre_W,
-      Net_Vol_sobre_S   = ev_alm$net_vol_sobre_S,
-      TE_vs_Hedge       = ev_alm$te_hedge,
-      row.names         = NULL,
-      stringsAsFactors  = FALSE
+      Regime          = bs$regime_nome,
+      Estrategia      = "ALM (E0 + W_inv)",
+      Ret_Excesso_Fin = ev_alm$ret_excesso_fin,
+      Ret_Real_Fin    = ev_alm$ret_real_fin,
+      Asset_Vol_aa    = ev_alm$asset_volatility,
+      Sharpe_Fin      = ev_alm$sharpe_fin,
+      Net_Vol_sobre_W = ev_alm$net_vol_sobre_W,
+      Net_Vol_sobre_S = ev_alm$net_vol_sobre_S,
+      TE_vs_Hedge     = ev_alm$te_hedge,
+      row.names       = NULL,
+      stringsAsFactors = FALSE
     )
 
-    if (bs$T_H > 0L) {
-      fluxos_list[[rk]] <- bs$fluxos_df
-    }
+    if (bs$T_H > 0L) fluxos_list[[rk]] <- bs$fluxos_df
   }
 
   balanco_df      <- dplyr::bind_rows(balanco_rows)
   decomposicao_df <- dplyr::bind_rows(decomp_rows)
   pesos_alm_df    <- dplyr::bind_rows(pesos_rows)
+  pesos_inv_df    <- dplyr::bind_rows(pesos_inv_rows)
   metricas_alm_df <- dplyr::bind_rows(metricas_rows)
   fluxos_df       <- dplyr::bind_rows(fluxos_list)
   rownames(balanco_df) <- rownames(decomposicao_df) <- rownames(pesos_alm_df) <- NULL
-  rownames(metricas_alm_df) <- rownames(fluxos_df) <- NULL
+  rownames(pesos_inv_df) <- rownames(metricas_alm_df) <- rownames(fluxos_df) <- NULL
 
-  # Delta-bars nos 3 contrastes mais reveladores
   delta_regimes_df <- data.frame(
     Ativo                     = ativos,
-    JovemEmp_menos_JovemCLT   = unname(as.numeric(regimes_res$jovem_empreendedor$w_alm_qp - regimes_res$jovem_clt$w_alm_qp)),
-    EmpMaduro_menos_SeniorCLT = unname(as.numeric(regimes_res$empresario_maduro$w_alm_qp - regimes_res$senior_clt$w_alm_qp)),
-    Aposentado_menos_BL       = unname(as.numeric(regimes_res$aposentado$w_alm_qp - w_bl_puro)),
+    JovemEmp_menos_JovemCLT   = unname(as.numeric(regimes_res$jovem_empreendedor$w_total - regimes_res$jovem_clt$w_total)),
+    EmpMaduro_menos_SeniorCLT = unname(as.numeric(regimes_res$empresario_maduro$w_total - regimes_res$senior_clt$w_total)),
+    Aposentado_menos_BL       = unname(as.numeric(regimes_res$aposentado$w_total - w_bl_puro)),
     row.names                 = NULL,
     stringsAsFactors          = FALSE
   )
 
   message("[3/4] Executando estudos de sensibilidade (Patrimonio Maduros, Reserva Jovem Emp., Dolarizacao)...")
 
-  # --- Sensibilidade 1: Patrimonio Financeiro dos perfis maduros (40a) ---
   w_mad_seq <- as.numeric(unlist(alm_cfg$sensibilidades$w_fin_maduros_seq_brl))
   sens_patrimonio_maduros <- dplyr::bind_rows(lapply(c("senior_clt", "empresario_maduro"), function(rk) {
     reg_cfg <- alm_cfg$regimes[[rk]]
     dplyr::bind_rows(lapply(w_mad_seq, function(w_val) {
       bs_i <- compute_balance_sheet(rk, reg_cfg, bal_cfg, ativos, w_fin_override = w_val)
-      piso_i <- if (usar_piso) bs_i$piso_liquidez else 0
-      if (!isTRUE(bs_i$solvente) || piso_i > 1) return(NULL)
-      w_i <- solve_surplus_qp(
-        mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H,
-        long_only = long_only, liquidity_floor_cdi = piso_i
-      )
+      if (!isTRUE(bs_i$solvente)) return(NULL)
+      qp_i <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H, long_only = long_only)
       data.frame(
         Regime_Key = rk,
         Regime     = bs_i$regime_nome,
         W_fin_Mi   = w_val / 1e6,
         Ativo      = ativos,
-        Peso       = unname(as.numeric(w_i)),
+        Peso       = unname(as.numeric(qp_i$w_total)),
         row.names  = NULL,
         stringsAsFactors = FALSE
       )
     }))
   }))
 
-  # --- Sensibilidade 2: Reserva inicial do Jovem Empreendedor (R$ 50k -> R$ 600k) ---
   w_je_seq <- as.numeric(unlist(alm_cfg$sensibilidades$w_fin_jovem_emp_seq_brl))
   sens_patrimonio_jovem_emp <- dplyr::bind_rows(lapply(w_je_seq, function(w_val) {
     bs_i <- compute_balance_sheet(
       "jovem_empreendedor", alm_cfg$regimes$jovem_empreendedor, bal_cfg, ativos, w_fin_override = w_val
     )
-    piso_i <- if (usar_piso) bs_i$piso_liquidez else 0
-    if (!isTRUE(bs_i$solvente) || piso_i > 1) return(NULL)
-    w_i <- solve_surplus_qp(
-      mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H,
-      long_only = long_only, liquidity_floor_cdi = piso_i
-    )
+    if (!isTRUE(bs_i$solvente)) return(NULL)
+    qp_i <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H, long_only = long_only)
     data.frame(
       W_fin_Mil = w_val / 1e3,
-      Piso_CDI  = piso_i,
+      Frac_E0   = bs_i$frac_E0,
       Ativo     = ativos,
-      Peso      = unname(as.numeric(w_i)),
+      Peso      = unname(as.numeric(qp_i$w_total)),
       row.names = NULL,
       stringsAsFactors = FALSE
     )
   }))
 
-  # --- Sensibilidade 3: Dolarizacao do Consumo Minimo (0% a 35% USD) ---
   usd_seq <- as.numeric(unlist(alm_cfg$sensibilidades$peso_consumo_usd_seq))
   sens_dolarizacao <- dplyr::bind_rows(lapply(c("senior_clt", "empresario_maduro", "aposentado"), function(rk) {
     reg_cfg <- alm_cfg$regimes[[rk]]
@@ -345,17 +325,13 @@ run_alm_pipeline <- function(
         rk, reg_cfg, bal_cfg, ativos, peso_consumo_brl_override = 1 - p_usd
       )
       if (!isTRUE(bs_i$solvente)) return(NULL)
-      piso_i <- if (usar_piso) bs_i$piso_liquidez else 0
-      w_i <- solve_surplus_qp(
-        mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H,
-        long_only = long_only, liquidity_floor_cdi = piso_i
-      )
+      qp_i <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs_i, bs_i$beta_L, bs_i$beta_H, long_only = long_only)
       data.frame(
         Regime_Key       = rk,
         Regime           = bs_i$regime_nome,
         Peso_Consumo_USD = p_usd,
         Ativo            = ativos,
-        Peso             = unname(as.numeric(w_i)),
+        Peso             = unname(as.numeric(qp_i$w_total)),
         row.names        = NULL,
         stringsAsFactors = FALSE
       )
@@ -374,6 +350,7 @@ run_alm_pipeline <- function(
     balanco_df                = balanco_df,
     decomposicao_df           = decomposicao_df,
     pesos_alm_df              = pesos_alm_df,
+    pesos_inv_df              = pesos_inv_df,
     delta_regimes_df          = delta_regimes_df,
     metricas_alm_df           = metricas_alm_df,
     fluxos_df                 = fluxos_df,
@@ -385,7 +362,7 @@ run_alm_pipeline <- function(
 
   dir.create(dirname(output_path), recursive = TRUE, showWarnings = FALSE)
   save(resultados_alm, file = output_path, compress = "xz")
-  message(sprintf("Concluido! Resultados ALM (5 perfis) salvos em: %s", output_path))
+  message(sprintf("Concluido! Resultados ALM (Cash Bucket, 5 perfis) salvos em: %s", output_path))
   invisible(resultados_alm)
 }
 
