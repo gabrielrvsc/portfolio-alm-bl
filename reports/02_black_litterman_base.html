@@ -2349,8 +2349,9 @@ window.Quarto = {
   <ul>
   <li><a href="#premissas-market-cap-global-e-retornos-de-equilíbrio-pi" id="toc-premissas-market-cap-global-e-retornos-de-equilíbrio-pi" class="nav-link active" data-scroll-target="#premissas-market-cap-global-e-retornos-de-equilíbrio-pi"><span class="header-section-number">1</span> Premissas, <em>Market Cap</em> Global e Retornos de Equilíbrio (<span class="math inline">\(\Pi\)</span>)</a>
   <ul class="collapse">
-  <li><a href="#fundamentação-teórica-do-caminho-purista-em-usd-real" id="toc-fundamentação-teórica-do-caminho-purista-em-usd-real" class="nav-link" data-scroll-target="#fundamentação-teórica-do-caminho-purista-em-usd-real"><span class="header-section-number">1.1</span> Fundamentação Teórica do Caminho Purista em USD Real</a></li>
-  <li><a href="#benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" id="toc-benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" class="nav-link" data-scroll-target="#benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio"><span class="header-section-number">1.2</span> Benchmark Escolhido (<em>Market Cap</em> Global) e Retornos de Equilíbrio</a></li>
+  <li><a href="#por-que-o-black-litterman-existe-roteiro-desta-aula" id="toc-por-que-o-black-litterman-existe-roteiro-desta-aula" class="nav-link" data-scroll-target="#por-que-o-black-litterman-existe-roteiro-desta-aula"><span class="header-section-number">1.1</span> Por que o Black-Litterman existe? (Roteiro desta aula)</a></li>
+  <li><a href="#fundamentação-teórica-do-caminho-purista-em-usd-real" id="toc-fundamentação-teórica-do-caminho-purista-em-usd-real" class="nav-link" data-scroll-target="#fundamentação-teórica-do-caminho-purista-em-usd-real"><span class="header-section-number">1.2</span> Fundamentação Teórica do Caminho Purista em USD Real</a></li>
+  <li><a href="#benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" id="toc-benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" class="nav-link" data-scroll-target="#benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio"><span class="header-section-number">1.3</span> Benchmark Escolhido (<em>Market Cap</em> Global) e Retornos de Equilíbrio</a></li>
   </ul></li>
   <li><a href="#views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl" id="toc-views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl" class="nav-link" data-scroll-target="#views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl"><span class="header-section-number">2</span> <em>Views</em> do Investidor (<span class="math inline">\(P, Q, \Omega\)</span>) e Posterior (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</a>
   <ul class="collapse">
@@ -2390,7 +2391,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Data de Publicação</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">18 de dezembro de 2026</p>
+      <p class="date">22 de dezembro de 2026</p>
     </div>
   </div>
   
@@ -2421,14 +2422,145 @@ window.Quarto = {
 <span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>utils_path <span class="ot">&lt;-</span> <span class="cf">if</span> (<span class="fu">file.exists</span>(<span class="st">&quot;R/00_utils.R&quot;</span>)) <span class="st">&quot;R/00_utils.R&quot;</span> <span class="cf">else</span> <span class="st">&quot;../R/00_utils.R&quot;</span></span>
 <span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">source</span>(utils_path)</span>
 <span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>ativos <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>ativos</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>ativos <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>ativos</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># Helpers para citar todos os numeros do texto dinamicamente em pt-BR</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>fmt_pct <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">acc =</span> <span class="fl">0.1</span>) <span class="fu">gsub</span>(<span class="st">&quot;.&quot;</span>, <span class="st">&quot;,&quot;</span>, <span class="fu">percent</span>(x, <span class="at">accuracy =</span> acc), <span class="at">fixed =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>fmt_num <span class="ot">&lt;-</span> <span class="cf">function</span>(x, <span class="at">d =</span> <span class="dv">2</span>) <span class="fu">formatC</span>(x, <span class="at">format =</span> <span class="st">&quot;f&quot;</span>, <span class="at">digits =</span> d, <span class="at">decimal.mark =</span> <span class="st">&quot;,&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 </div>
 <section id="premissas-market-cap-global-e-retornos-de-equilíbrio-pi" class="level2" data-number="1">
 <h2 data-number="1" class="anchored" data-anchor-id="premissas-market-cap-global-e-retornos-de-equilíbrio-pi"><span class="header-section-number">1</span> Premissas, <em>Market Cap</em> Global e Retornos de Equilíbrio (<span class="math inline">\(\Pi\)</span>)</h2>
 <p>Nesta etapa implementamos a arquitetura <strong>Purista do modelo Black-Litterman</strong> (ainda sem Capital Humano <span class="math inline">\(H_0\)</span> nem Passivo de Consumo <span class="math inline">\(L_0\)</span>) sobre a matriz de covariância anualizada <strong>mensal</strong> em <strong>USD Real (descontado do US CPI)</strong>, estimada a partir de <code>data/retornos_usd_real.rda</code> (<code>2014-10</code> a <code>2026-10</code>).</p>
-<section id="fundamentação-teórica-do-caminho-purista-em-usd-real" class="level3" data-number="1.1">
-<h3 data-number="1.1" class="anchored" data-anchor-id="fundamentação-teórica-do-caminho-purista-em-usd-real"><span class="header-section-number">1.1</span> Fundamentação Teórica do Caminho Purista em USD Real</h3>
+<section id="por-que-o-black-litterman-existe-roteiro-desta-aula" class="level3" data-number="1.1">
+<h3 data-number="1.1" class="anchored" data-anchor-id="por-que-o-black-litterman-existe-roteiro-desta-aula"><span class="header-section-number">1.1</span> Por que o Black-Litterman existe? (Roteiro desta aula)</h3>
+<p>Na otimização clássica de Markowitz, pequenos erros ao estimar médias históricas de retorno geram carteiras extremas, concentradas e muito instáveis no tempo. O modelo de <strong>Black e Litterman (1992)</strong> resolve esse problema em duas ideias elegantes: parte do <strong>equilíbrio global de mercado (<span class="math inline">\(\Pi\)</span>)</strong> como ponto neutro (<em>prior</em>) e combina-o bayesianamente com as <strong>opiniões do comitê (<em>views</em>)</strong>, ponderando cada opinião pela nossa convicção real.</p>
+<ol type="1">
+<li><strong>Equilíbrio Global (<span class="math inline">\(\Pi\)</span>):</strong> inferir os retornos esperados implícitos no <em>Market Cap</em> mundial em USD Real.</li>
+<li><strong>Especificação das <em>Views</em> (<span class="math inline">\(P, Q, \Omega\)</span>):</strong> traduzir teses de <em>valuation</em> e carrego de 5–10 anos usando confianças intuitivas de Idzorek.</li>
+<li><strong>Atualização Bayesiana (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>):</strong> fundir mercado e <em>views</em>, propagando os ajustes pelas correlações entre ativos (<em>spillover</em>).</li>
+<li><strong>Carteiras Ótimas e Sensibilidades:</strong> comparar <em>long-only</em> vs. irrestrito e testar como os pesos reagem a mudanças em <span class="math inline">\(Q_2\)</span>, confiança <span class="math inline">\(c_2\)</span> e aversão ao risco <span class="math inline">\(\delta\)</span>.</li>
+</ol>
+<div class="cell">
+<details class="code-fold">
+<summary>Mostrar código</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>glossario_bl <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Simbolo =</span> <span class="fu">c</span>(</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">Sigma$&quot;</span>, <span class="st">&quot;$w_m$&quot;</span>, <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">delta$&quot;</span>, <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">Pi$&quot;</span>, <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">tau$&quot;</span>,</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;$P$&quot;</span>, <span class="st">&quot;$Q$&quot;</span>, <span class="st">&quot;$c_k$&quot;</span>, <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">Omega$&quot;</span>, <span class="st">&quot;$</span><span class="sc">\\</span><span class="st">mu_{</span><span class="sc">\\</span><span class="st">text{BL}},</span><span class="sc">\\</span><span class="st">, </span><span class="sc">\\</span><span class="st">Sigma_{</span><span class="sc">\\</span><span class="st">text{BL}}$&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Nome =</span> <span class="fu">c</span>(</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Matriz de covariância&quot;</span>, <span class="st">&quot;Pesos de mercado&quot;</span>, <span class="st">&quot;Aversão ao risco&quot;</span>,</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Retornos de equilíbrio&quot;</span>, <span class="st">&quot;Escala de incerteza do prior&quot;</span>,</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Pick matrix&quot;</span>, <span class="st">&quot;Vetor de views&quot;</span>, <span class="st">&quot;Confiança (Idzorek)&quot;</span>,</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Incerteza das views&quot;</span>, <span class="st">&quot;Posterior Black-Litterman&quot;</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">Significado =</span> <span class="fu">c</span>(</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Volatilidades e correlações anualizadas dos 7 ativos em USD Real&quot;</span>,</span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Participação de cada ativo no Market Cap global oficial em USD&quot;</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Quanto retorno extra o mercado exige por unidade de variância&quot;</span>,</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Retornos em excesso ao juro real USD que tornam w_m ótimo (delta * Sigma * w_m)&quot;</span>,</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Controla o quão confiante estamos no prior de equilíbrio (Sigma_0 = tau * Sigma)&quot;</span>,</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Matriz k x n que aponta quais ativos entram em cada view (+1, -1 ou 0)&quot;</span>,</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Retorno ou spread esperado em excesso pelo comitê para cada view&quot;</span>,</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Grau de convicção em cada view entre 0% e 100% (50% = He-Litterman)&quot;</span>,</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Matriz diagonal k x k com a variância do erro em torno das views&quot;</span>,</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Vetor de retornos e covariância preditiva que alimentam o otimizador e o ALM&quot;</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">NULL</span>,</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>  glossario_bl,</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Símbolo&quot;</span>, <span class="st">&quot;Nome&quot;</span>, <span class="st">&quot;Significado Econômico / Papel no Modelo&quot;</span>),</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;c&quot;</span>, <span class="st">&quot;l&quot;</span>, <span class="st">&quot;l&quot;</span>),</span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>  <span class="at">escape =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Dicionário rápido dos símbolos usados no modelo Black-Litterman Purista.&quot;</span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="tbl-glossario-bl" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-glossario-bl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 1: Dicionário rápido dos símbolos usados no modelo Black-Litterman Purista.
+</figcaption>
+<div aria-describedby="tbl-glossario-bl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 19%">
+<col style="width: 53%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Símbolo</th>
+<th style="text-align: left;">Nome</th>
+<th style="text-align: left;">Significado Econômico / Papel no Modelo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(\Sigma\)</span></td>
+<td style="text-align: left;">Matriz de covariância</td>
+<td style="text-align: left;">Volatilidades e correlações anualizadas dos 7 ativos em USD Real</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(w_m\)</span></td>
+<td style="text-align: left;">Pesos de mercado</td>
+<td style="text-align: left;">Participação de cada ativo no Market Cap global oficial em USD</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(\delta\)</span></td>
+<td style="text-align: left;">Aversão ao risco</td>
+<td style="text-align: left;">Quanto retorno extra o mercado exige por unidade de variância</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(\Pi\)</span></td>
+<td style="text-align: left;">Retornos de equilíbrio</td>
+<td style="text-align: left;">Retornos em excesso ao juro real USD que tornam w_m ótimo (delta * Sigma * w_m)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(\tau\)</span></td>
+<td style="text-align: left;">Escala de incerteza do prior</td>
+<td style="text-align: left;">Controla o quão confiante estamos no prior de equilíbrio (Sigma_0 = tau * Sigma)</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(P\)</span></td>
+<td style="text-align: left;">Pick matrix</td>
+<td style="text-align: left;">Matriz k x n que aponta quais ativos entram em cada view (+1, -1 ou 0)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(Q\)</span></td>
+<td style="text-align: left;">Vetor de views</td>
+<td style="text-align: left;">Retorno ou spread esperado em excesso pelo comitê para cada view</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(c_k\)</span></td>
+<td style="text-align: left;">Confiança (Idzorek)</td>
+<td style="text-align: left;">Grau de convicção em cada view entre 0% e 100% (50% = He-Litterman)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(\Omega\)</span></td>
+<td style="text-align: left;">Incerteza das views</td>
+<td style="text-align: left;">Matriz diagonal k x k com a variância do erro em torno das views</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(\mu_{\text{BL}},\, \Sigma_{\text{BL}}\)</span></td>
+<td style="text-align: left;">Posterior Black-Litterman</td>
+<td style="text-align: left;">Vetor de retornos e covariância preditiva que alimentam o otimizador e o ALM</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
+<section id="fundamentação-teórica-do-caminho-purista-em-usd-real" class="level3" data-number="1.2">
+<h3 data-number="1.2" class="anchored" data-anchor-id="fundamentação-teórica-do-caminho-purista-em-usd-real"><span class="header-section-number">1.2</span> Fundamentação Teórica do Caminho Purista em USD Real</h3>
 <p>Na formulação original de Black e Litterman (1992), o <em>prior</em> de equilíbrio deriva do CAPM global quando o universo de ativos é ponderado pelo seu <strong>valor de mercado (<em>Market Cap</em>)</strong> no numerário do investidor global representativo (<strong>USD</strong>):</p>
 <ul>
 <li><strong>Coerência entre <em>Market Cap</em> global e numerário (USD Real):</strong> Como a carteira de mercado <span class="math inline">\(w_m\)</span> é majoritariamente global (~97,6% em dólar/ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, <code>CDI</code> e <code>NTNB</code> carregam naturalmente a volatilidade do câmbio real BRL/USD (<code>14,9%</code> e <code>19,5%</code> a.a.) e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o <em>prior</em> gera <strong>prêmios positivos e economicamente coerentes</strong> para os 7 ativos, dispensando definições arbitrárias de pesos Brasil/Exterior no ponto de partida.</li>
@@ -2443,8 +2575,8 @@ window.Quarto = {
 <li><strong>Método principal de <span class="math inline">\(\Omega\)</span> selecionado no YAML:</strong> <strong>idzorek</strong> (comparado lado a lado com o método de <strong>He-Litterman</strong>).</li>
 </ul>
 </section>
-<section id="benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" class="level3" data-number="1.2">
-<h3 data-number="1.2" class="anchored" data-anchor-id="benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio"><span class="header-section-number">1.2</span> Benchmark Escolhido (<em>Market Cap</em> Global) e Retornos de Equilíbrio</h3>
+<section id="benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" class="level3" data-number="1.3">
+<h3 data-number="1.3" class="anchored" data-anchor-id="benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio"><span class="header-section-number">1.3</span> Benchmark Escolhido (<em>Market Cap</em> Global) e Retornos de Equilíbrio</h3>
 <p>Os <strong>retornos de equilíbrio</strong> (<span class="math inline">\(\Pi\)</span>) são obtidos via engenharia reversa como o produto do parâmetro de aversão ao risco, da matriz de covariância anualizada e do vetor de pesos de capitalização de mercado (<span class="math inline">\(w_m\)</span>):</p>
 <p><span class="math display">\[\Pi = \delta \, \Sigma \, w_m\]</span></p>
 <p>onde:</p>
@@ -2457,29 +2589,29 @@ window.Quarto = {
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>df_wm <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Ativo            =</span> ativos,</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">Market_Cap_Tri   =</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, resultados_bl<span class="sc">$</span>market_caps_usd<span class="sc">$</span>Market_Cap_USD <span class="sc">/</span> <span class="fl">1e12</span>),</span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Peso_Equilibrio  =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>w_m)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Contrib_Risco    =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>risk_contributions_wm)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Vol_USD_Real_aa  =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(resultados_bl<span class="sc">$</span>Sigma))), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Pi_Excesso_aa    =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>Pi)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Pi_Total_Real_aa =</span> <span class="fu">percent</span>(resultados_bl<span class="sc">$</span>rf_real_usd <span class="sc">+</span> <span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>Pi)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names        =</span> <span class="cn">NULL</span>,</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  df_wm,</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Ativo&quot;</span>, <span class="st">&quot;Market Cap (US$ Tri)&quot;</span>, <span class="st">&quot;Peso Market Cap (w_m)&quot;</span>, <span class="st">&quot;Contrib. Risco&quot;</span>, <span class="st">&quot;Vol USD Real (Σ)&quot;</span>, <span class="st">&quot;Ret. Equilíbrio Exc. (Π)&quot;</span>, <span class="st">&quot;Ret. Equilíbrio (CPI+)&quot;</span>),</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+.&quot;</span></span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>df_wm <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">Ativo            =</span> ativos,</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">Market_Cap_Tri   =</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.2f&quot;</span>, resultados_bl<span class="sc">$</span>market_caps_usd<span class="sc">$</span>Market_Cap_USD <span class="sc">/</span> <span class="fl">1e12</span>),</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Peso_Equilibrio  =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>w_m)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Contrib_Risco    =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>risk_contributions_wm)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Vol_USD_Real_aa  =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(resultados_bl<span class="sc">$</span>Sigma))), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Pi_Excesso_aa    =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>Pi)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Pi_Total_Real_aa =</span> <span class="fu">percent</span>(resultados_bl<span class="sc">$</span>rf_real_usd <span class="sc">+</span> <span class="fu">unname</span>(<span class="fu">as.numeric</span>(resultados_bl<span class="sc">$</span>Pi)), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names        =</span> <span class="cn">NULL</span>,</span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  df_wm,</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;Ativo&quot;</span>, <span class="st">&quot;Market Cap (US$ Tri)&quot;</span>, <span class="st">&quot;Peso Market Cap (w_m)&quot;</span>, <span class="st">&quot;Contrib. Risco&quot;</span>, <span class="st">&quot;Vol USD Real (Σ)&quot;</span>, <span class="st">&quot;Ret. Equilíbrio Exc. (Π)&quot;</span>, <span class="st">&quot;Ret. Equilíbrio (CPI+)&quot;</span>),</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+.&quot;</span></span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-premissas-wm" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-premissas-wm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 1: Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+.
+Tabela 2: Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+.
 </figcaption>
 <div aria-describedby="tbl-premissas-wm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2575,6 +2707,11 @@ Tabela 1: Benchmark global por Market Cap (w_m) e retornos de equilíbrio impl�
 </figure>
 </div>
 </div>
+<p><strong>Pontos para destacar em sala:</strong></p>
+<ul>
+<li><strong>Capital vs. Contribuição ao Risco:</strong> <code>US_Bonds</code> representa <strong>26,5%</strong> do <em>Market Cap</em> global, mas responde por apenas <strong>4,6%</strong> do risco da carteira de mercado. Já a dupla americana <code>SP500_ex_Mag7</code> (<strong>47,1%</strong>) e <code>Mag7</code> (<strong>22,9%</strong>) soma <strong>70,0%</strong> do capital e <strong>90,8%</strong> de todo o risco global.</li>
+<li><strong>Prêmios coerentes para os 7 ativos:</strong> o bloco brasileiro soma apenas <strong>2,4%</strong> do <em>Market Cap</em> mundial — mas em USD Real, todos os ativos exibem retornos de equilíbrio (<span class="math inline">\(\Pi\)</span>) positivos e crescentes com risco, indo de <strong>1,32%</strong> (<code>CDI</code>) até <strong>8,78%</strong> (<code>Bitcoin</code>).</li>
+</ul>
 <hr>
 </section>
 </section>
@@ -2595,27 +2732,27 @@ Tabela 1: Benchmark global por Market Cap (w_m) e retornos de equilíbrio impl�
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>v_obj <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>views</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>p_df <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(v_obj<span class="sc">$</span>P, <span class="at">row.names =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span></span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">View =</span> v_obj<span class="sc">$</span>view_names,</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">.before =</span> <span class="dv">1</span>L</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Q (Excesso)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(v_obj<span class="sc">$</span>Q, <span class="at">accuracy =</span> <span class="fl">0.01</span>)</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  p_df,</span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">1</span>,</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="fu">ncol</span>(v_obj<span class="sc">$</span>P) <span class="sc">+</span> <span class="dv">1</span>L)),</span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos esperados Q.&quot;</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>v_obj <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>views</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>p_df <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(v_obj<span class="sc">$</span>P, <span class="at">row.names =</span> <span class="cn">NULL</span>) <span class="sc">|&gt;</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">View =</span> v_obj<span class="sc">$</span>view_names,</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">.before =</span> <span class="dv">1</span>L</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Q (Excesso)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(v_obj<span class="sc">$</span>Q, <span class="at">accuracy =</span> <span class="fl">0.01</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  p_df,</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">digits =</span> <span class="dv">1</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="fu">ncol</span>(v_obj<span class="sc">$</span>P) <span class="sc">+</span> <span class="dv">1</span>L)),</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos esperados Q.&quot;</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-pick-matrix" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pick-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 2: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos esperados Q.
+Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos esperados Q.
 </figcaption>
 <div aria-describedby="tbl-pick-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2699,30 +2836,30 @@ Tabela 2: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos 
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>pi_view_eq <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(v_obj<span class="sc">$</span>P <span class="sc">%*%</span> resultados_bl<span class="sc">$</span>Pi)</span>
-<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>df_views <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">View             =</span> v_obj<span class="sc">$</span>view_names,</span>
-<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Descricao        =</span> v_obj<span class="sc">$</span>descriptions,</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Eq_PPi           =</span> <span class="fu">percent</span>(pi_view_eq, <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Q_Excesso        =</span> <span class="fu">percent</span>(v_obj<span class="sc">$</span>Q, <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Confianca_Idz    =</span> <span class="fu">percent</span>(v_obj<span class="sc">$</span>confidences, <span class="at">accuracy =</span> <span class="dv">1</span>),</span>
-<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Desvio_Omega_Idz =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(resultados_bl<span class="sc">$</span>Omega_id))), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">Desvio_Omega_HL  =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(resultados_bl<span class="sc">$</span>Omega_hl))), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
-<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names        =</span> <span class="cn">NULL</span>,</span>
-<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
-<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  df_views,</span>
-<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;View&quot;</span>, <span class="st">&quot;Descrição&quot;</span>, <span class="st">&quot;Equilíbrio (P Π)&quot;</span>, <span class="st">&quot;Q (Excesso)&quot;</span>, <span class="st">&quot;Confiança (c_k)&quot;</span>, <span class="st">&quot;σ(Ω) Idzorek&quot;</span>, <span class="st">&quot;σ(Ω) He-Litterman&quot;</span>),</span>
-<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="st">&quot;l&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
-<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Resumo econômico das views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω.&quot;</span></span>
-<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>pi_view_eq <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(v_obj<span class="sc">$</span>P <span class="sc">%*%</span> resultados_bl<span class="sc">$</span>Pi)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>df_views <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">View             =</span> v_obj<span class="sc">$</span>view_names,</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="at">Descricao        =</span> v_obj<span class="sc">$</span>descriptions,</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="at">Eq_PPi           =</span> <span class="fu">percent</span>(pi_view_eq, <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="at">Q_Excesso        =</span> <span class="fu">percent</span>(v_obj<span class="sc">$</span>Q, <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  <span class="at">Confianca_Idz    =</span> <span class="fu">percent</span>(v_obj<span class="sc">$</span>confidences, <span class="at">accuracy =</span> <span class="dv">1</span>),</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Desvio_Omega_Idz =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(resultados_bl<span class="sc">$</span>Omega_id))), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">Desvio_Omega_HL  =</span> <span class="fu">percent</span>(<span class="fu">unname</span>(<span class="fu">sqrt</span>(<span class="fu">diag</span>(resultados_bl<span class="sc">$</span>Omega_hl))), <span class="at">accuracy =</span> <span class="fl">0.01</span>),</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names        =</span> <span class="cn">NULL</span>,</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">stringsAsFactors =</span> <span class="cn">FALSE</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  df_views,</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">col.names =</span> <span class="fu">c</span>(<span class="st">&quot;View&quot;</span>, <span class="st">&quot;Descrição&quot;</span>, <span class="st">&quot;Equilíbrio (P Π)&quot;</span>, <span class="st">&quot;Q (Excesso)&quot;</span>, <span class="st">&quot;Confiança (c_k)&quot;</span>, <span class="st">&quot;σ(Ω) Idzorek&quot;</span>, <span class="st">&quot;σ(Ω) He-Litterman&quot;</span>),</span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="st">&quot;l&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>, <span class="st">&quot;r&quot;</span>),</span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="st">&quot;Resumo econômico das views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω.&quot;</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-views" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-views-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 3: Resumo econômico das views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω.
+Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω.
 </figcaption>
 <div aria-describedby="tbl-views-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2796,36 +2933,37 @@ Tabela 3: Resumo econômico das views, referência de equilíbrio (P Π) e desv
 <h3 data-number="2.2" class="anchored" data-anchor-id="comparação-equilíbrio-pi-vs.-posterior-mu_textbl"><span class="header-section-number">2.2</span> Comparação: Equilíbrio (<span class="math inline">\(\Pi\)</span>) vs. Posterior (<span class="math inline">\(\mu_{\text{BL}}\)</span>)</h3>
 <p>Pelo teorema de Bayes sob normalidade conjugada, combinamos o <em>prior</em> de equilíbrio <span class="math inline">\(\mu \sim \mathcal{N}(\Pi, \tau\Sigma)\)</span> com a verossimilhança das <em>views</em> <span class="math inline">\(Q \mid \mu \sim \mathcal{N}(P\mu, \Omega)\)</span>, obtendo o vetor posterior <span class="math inline">\(\mu_{\text{BL}}\)</span> e a covariância preditiva <span class="math inline">\(\Sigma_{\text{BL}}\)</span>:</p>
 <p><span class="math display">\[\mu_{\text{BL}} = \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1} \left[ (\tau \Sigma)^{-1}\Pi + P^\top \Omega^{-1} Q \right] = \Pi + \tau \Sigma P^\top (\tau P \Sigma P^\top + \Omega)^{-1}(Q - P\Pi)\]</span> <span class="math display">\[\Sigma_{\text{BL}} = \Sigma + \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1}\]</span></p>
+<p><strong>Leitura intuitiva (forma de Kalman/Woodbury à direita):</strong> o posterior nada mais é do que <strong>Equilíbrio (<span class="math inline">\(\Pi\)</span>) + Ganho de Kalman × Surpresa (<span class="math inline">\(Q - P\Pi\)</span>)</strong>. Quanto maior a surpresa da nossa <em>view</em> frente ao mercado e menor a incerteza em <span class="math inline">\(\Omega\)</span>, mais o retorno posterior se desloca — propagando automaticamente o ajuste para ativos correlacionados através de <span class="math inline">\(\Sigma\)</span> (efeito <em>spillover</em>).</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>ret_plot_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>tabela_retornos <span class="sc">|&gt;</span></span>
-<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>    Ativo,</span>
-<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equilíbrio (Π)</span><span class="st">`</span>    <span class="ot">=</span> Pi_Total_Real,</span>
-<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">BL (Idzorek)</span><span class="st">`</span>      <span class="ot">=</span> Mu_BL_Idz_Real,</span>
-<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">BL (He-Litterman)</span><span class="st">`</span> <span class="ot">=</span> Mu_BL_HL_Real</span>
-<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
-<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>Ativo, <span class="at">names_to =</span> <span class="st">&quot;Modelo&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Retorno_Real&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">Ativo =</span> <span class="fu">factor</span>(Ativo, <span class="at">levels =</span> ativos),</span>
-<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">Modelo =</span> <span class="fu">factor</span>(Modelo, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;Equilíbrio (Π)&quot;</span>, <span class="st">&quot;BL (Idzorek)&quot;</span>, <span class="st">&quot;BL (He-Litterman)&quot;</span>))</span>
-<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(ret_plot_df, <span class="fu">aes</span>(<span class="at">x =</span> Ativo, <span class="at">y =</span> Retorno_Real, <span class="at">fill =</span> Modelo)) <span class="sc">+</span></span>
-<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> <span class="fl">0.78</span>), <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
-<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> resultados_bl<span class="sc">$</span>rf_real_usd, <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
-<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">&quot;text&quot;</span>, <span class="at">x =</span> <span class="fl">0.6</span>, <span class="at">y =</span> resultados_bl<span class="sc">$</span>rf_real_usd <span class="sc">+</span> <span class="fl">0.003</span>,</span>
-<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="fu">paste0</span>(<span class="st">&quot;rf Real USD = &quot;</span>, <span class="fu">percent</span>(resultados_bl<span class="sc">$</span>rf_real_usd, <span class="fl">0.1</span>)),</span>
-<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a>           <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="fl">3.2</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
-<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
-<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;#8594bc&quot;</span>, <span class="st">&quot;#003b77&quot;</span>, <span class="st">&quot;#308155&quot;</span>)) <span class="sc">+</span></span>
-<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;Retornos Reais Esperados em USD (CPI+ a.a.): Equilíbrio (Market Cap) vs. Black-Litterman&quot;</span>,</span>
-<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;Retorno Real Esperado em USD (a.a.)&quot;</span>, <span class="at">fill =</span> <span class="cn">NULL</span></span>
-<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>, <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">20</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>ret_plot_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>tabela_retornos <span class="sc">|&gt;</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    Ativo,</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equilíbrio (Π)</span><span class="st">`</span>    <span class="ot">=</span> Pi_Total_Real,</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">BL (Idzorek)</span><span class="st">`</span>      <span class="ot">=</span> Mu_BL_Idz_Real,</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">BL (He-Litterman)</span><span class="st">`</span> <span class="ot">=</span> Mu_BL_HL_Real</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">|&gt;</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>Ativo, <span class="at">names_to =</span> <span class="st">&quot;Modelo&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Retorno_Real&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">Ativo =</span> <span class="fu">factor</span>(Ativo, <span class="at">levels =</span> ativos),</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">Modelo =</span> <span class="fu">factor</span>(Modelo, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">&quot;Equilíbrio (Π)&quot;</span>, <span class="st">&quot;BL (Idzorek)&quot;</span>, <span class="st">&quot;BL (He-Litterman)&quot;</span>))</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(ret_plot_df, <span class="fu">aes</span>(<span class="at">x =</span> Ativo, <span class="at">y =</span> Retorno_Real, <span class="at">fill =</span> Modelo)) <span class="sc">+</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> <span class="fl">0.78</span>), <span class="at">width =</span> <span class="fl">0.7</span>) <span class="sc">+</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> resultados_bl<span class="sc">$</span>rf_real_usd, <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">&quot;text&quot;</span>, <span class="at">x =</span> <span class="fl">0.6</span>, <span class="at">y =</span> resultados_bl<span class="sc">$</span>rf_real_usd <span class="sc">+</span> <span class="fl">0.003</span>,</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="fu">paste0</span>(<span class="st">&quot;rf Real USD = &quot;</span>, <span class="fu">percent</span>(resultados_bl<span class="sc">$</span>rf_real_usd, <span class="fl">0.1</span>)),</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>           <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="fl">3.2</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">&quot;#8594bc&quot;</span>, <span class="st">&quot;#003b77&quot;</span>, <span class="st">&quot;#308155&quot;</span>)) <span class="sc">+</span></span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="st">&quot;Retornos Reais Esperados em USD (CPI+ a.a.): Equilíbrio (Market Cap) vs. Black-Litterman&quot;</span>,</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;Retorno Real Esperado em USD (a.a.)&quot;</span>, <span class="at">fill =</span> <span class="cn">NULL</span></span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>, <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">20</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-pi-vs-bl" class="quarto-float quarto-figure quarto-figure-center anchored" width="864">
@@ -2843,33 +2981,33 @@ Figura 1
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>is_idz <span class="ot">&lt;-</span> <span class="fu">identical</span>(resultados_bl<span class="sc">$</span>omega_method, <span class="st">&quot;idzorek&quot;</span>)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>tbl_ret <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>tabela_retornos <span class="sc">|&gt;</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>    Ativo,</span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equilíbrio Exc. (Π)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Pi_Excesso, <span class="fl">0.01</span>),</span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Posterior Idz. Exc.</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Mu_BL_Idz_Excesso, <span class="fl">0.01</span>),</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Posterior HL Exc.</span><span class="st">`</span>   <span class="ot">=</span> <span class="fu">percent</span>(Mu_BL_HL_Excesso, <span class="fl">0.01</span>),</span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equilíbrio (CPI+)</span><span class="st">`</span>   <span class="ot">=</span> <span class="fu">percent</span>(Pi_Total_Real, <span class="fl">0.01</span>),</span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Posterior (CPI+)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(<span class="cf">if</span> (is_idz) Mu_BL_Idz_Real <span class="cf">else</span> Mu_BL_HL_Real, <span class="fl">0.01</span>),</span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equiv. IPCA+ (ref.)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Mu_BL_Equiv_IPCA, <span class="fl">0.01</span>),</span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Vol Amostral (Σ)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(Vol_Amostral_aa, <span class="fl">0.01</span>),</span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Vol Post. (Σ_BL)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(Vol_Posterior_aa, <span class="fl">0.01</span>)</span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
-<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  tbl_ret,</span>
-<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
-<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="dv">8</span>)),</span>
-<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
-<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: %s), coluna auxiliar equivalente em IPCA+ (CDI real = %.1f%%) e volatilidades.&quot;</span>,</span>
-<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>    resultados_bl<span class="sc">$</span>omega_method, resultados_bl<span class="sc">$</span>rf_real_brl_ref <span class="sc">*</span> <span class="dv">100</span></span>
-<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>is_idz <span class="ot">&lt;-</span> <span class="fu">identical</span>(resultados_bl<span class="sc">$</span>omega_method, <span class="st">&quot;idzorek&quot;</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>tbl_ret <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>tabela_retornos <span class="sc">|&gt;</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    Ativo,</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equilíbrio Exc. (Π)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Pi_Excesso, <span class="fl">0.01</span>),</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Posterior Idz. Exc.</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Mu_BL_Idz_Excesso, <span class="fl">0.01</span>),</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Posterior HL Exc.</span><span class="st">`</span>   <span class="ot">=</span> <span class="fu">percent</span>(Mu_BL_HL_Excesso, <span class="fl">0.01</span>),</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equilíbrio (CPI+)</span><span class="st">`</span>   <span class="ot">=</span> <span class="fu">percent</span>(Pi_Total_Real, <span class="fl">0.01</span>),</span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Posterior (CPI+)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(<span class="cf">if</span> (is_idz) Mu_BL_Idz_Real <span class="cf">else</span> Mu_BL_HL_Real, <span class="fl">0.01</span>),</span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Equiv. IPCA+ (ref.)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Mu_BL_Equiv_IPCA, <span class="fl">0.01</span>),</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Vol Amostral (Σ)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(Vol_Amostral_aa, <span class="fl">0.01</span>),</span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Vol Post. (Σ_BL)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(Vol_Posterior_aa, <span class="fl">0.01</span>)</span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  tbl_ret,</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  <span class="at">row.names =</span> <span class="cn">FALSE</span>,</span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="dv">8</span>)),</span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a>  <span class="at">caption =</span> <span class="fu">sprintf</span>(</span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a>    <span class="st">&quot;Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: %s), coluna auxiliar equivalente em IPCA+ (CDI real = %.1f%%) e volatilidades.&quot;</span>,</span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a>    resultados_bl<span class="sc">$</span>omega_method, resultados_bl<span class="sc">$</span>rf_real_brl_ref <span class="sc">*</span> <span class="dv">100</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-retornos-completos" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-retornos-completos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 4: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: idzorek), coluna auxiliar equivalente em IPCA+ (CDI real = 5.5%) e volatilidades.
+Tabela 5: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: idzorek), coluna auxiliar equivalente em IPCA+ (CDI real = 5.5%) e volatilidades.
 </figcaption>
 <div aria-describedby="tbl-retornos-completos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2984,6 +3122,11 @@ Tabela 4: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso
 </div>
 </div>
 <p><em>(Nota de leitura: a coluna <code>Equiv. IPCA+ (ref.)</code> apenas traduz o diferencial <span class="math inline">\(\mu_{\text{BL}}(i) - \mu_{\text{BL}}(\text{CDI})\)</span> somando-o ao CDI real prospectivo de 5.5%, sem alterar o cálculo do modelo.)</em></p>
+<p><strong>O que observar nesta tabela em sala:</strong></p>
+<ul>
+<li><strong>Efeito <em>spillover</em> das correlações:</strong> mesmo sem nenhuma <em>view</em> direta sobre <code>Bitcoin</code>, seu retorno posterior em excesso sobe de <strong>8,78%</strong> para <strong>10,29%</strong> pela correlação com os demais ativos de risco — e <code>CDI</code> sobe de <strong>1,32%</strong> para <strong>3,04%</strong>.</li>
+<li><strong>Idzorek vs. He-Litterman:</strong> como He-Litterman equivale a fixar <span class="math inline">\(c_k = 50\%\)</span> em todas as <em>views</em>, Idzorek puxa com mais força as <em>views</em> locais de alta convicção (<code>NTNB - CDI</code> em <strong>NA</strong>) e suaviza a <em>view</em> global mais incerta (<code>Mag7 - SP500_ex_Mag7</code> em <strong>NA</strong>).</li>
+</ul>
 <hr>
 </section>
 </section>
@@ -3006,23 +3149,23 @@ Tabela 4: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>pesos_long <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>pesos_df <span class="sc">|&gt;</span></span>
-<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>Carteira, <span class="at">names_to =</span> <span class="st">&quot;Ativo&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Peso&quot;</span>) <span class="sc">|&gt;</span></span>
-<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
-<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Ativo =</span> <span class="fu">factor</span>(Ativo, <span class="at">levels =</span> ativos),</span>
-<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Carteira =</span> <span class="fu">factor</span>(Carteira, <span class="at">levels =</span> resultados_bl<span class="sc">$</span>pesos_df<span class="sc">$</span>Carteira)</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(pesos_long, <span class="fu">aes</span>(<span class="at">x =</span> Carteira, <span class="at">y =</span> Peso, <span class="at">fill =</span> Ativo)) <span class="sc">+</span></span>
-<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> <span class="fl">0.8</span>), <span class="at">width =</span> <span class="fl">0.72</span>) <span class="sc">+</span></span>
-<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
-<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> BBM_PALETTE) <span class="sc">+</span></span>
-<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Alocação Ótima por Estratégia (Black-Litterman Purista em USD Real, Sem ALM)&quot;</span>),</span>
-<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;Peso na Carteira (%)&quot;</span>, <span class="at">fill =</span> <span class="cn">NULL</span></span>
-<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;bottom&quot;</span>, <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">15</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>pesos_long <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>pesos_df <span class="sc">|&gt;</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span>Carteira, <span class="at">names_to =</span> <span class="st">&quot;Ativo&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Peso&quot;</span>) <span class="sc">|&gt;</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">Ativo =</span> <span class="fu">factor</span>(Ativo, <span class="at">levels =</span> ativos),</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">Carteira =</span> <span class="fu">factor</span>(Carteira, <span class="at">levels =</span> resultados_bl<span class="sc">$</span>pesos_df<span class="sc">$</span>Carteira)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(pesos_long, <span class="fu">aes</span>(<span class="at">x =</span> Carteira, <span class="at">y =</span> Peso, <span class="at">fill =</span> Ativo)) <span class="sc">+</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_col</span>(<span class="at">position =</span> <span class="fu">position_dodge</span>(<span class="at">width =</span> <span class="fl">0.8</span>), <span class="at">width =</span> <span class="fl">0.72</span>) <span class="sc">+</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> BBM_PALETTE) <span class="sc">+</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Alocação Ótima por Estratégia (Black-Litterman Purista em USD Real, Sem ALM)&quot;</span>),</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;Peso na Carteira (%)&quot;</span>, <span class="at">fill =</span> <span class="cn">NULL</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;bottom&quot;</span>, <span class="at">axis.text.x =</span> <span class="fu">element_text</span>(<span class="at">angle =</span> <span class="dv">15</span>, <span class="at">hjust =</span> <span class="dv">1</span>))</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-pesos-carteiras" class="quarto-float quarto-figure quarto-figure-center anchored" width="883.2">
@@ -3040,27 +3183,27 @@ Figura 2
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>tbl_p <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>pesos_df <span class="sc">|&gt;</span></span>
-<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="sc">-</span>Carteira, <span class="sc">~</span> <span class="fu">percent</span>(.x, <span class="at">accuracy =</span> <span class="fl">0.1</span>)))</span>
-<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tbl_p, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="fu">length</span>(ativos))),</span>
-<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">&quot;Pesos ótimos (%) em cada carteira de referência.&quot;</span>)</span>
-<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>tbl_met <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>metricas_df <span class="sc">|&gt;</span></span>
-<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
-<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>    Carteira,</span>
-<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Ret. Excesso (a.a.)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Retorno_Excesso_aa, <span class="fl">0.01</span>),</span>
-<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Ret. Real (CPI+)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(Retorno_Real_aa, <span class="fl">0.01</span>),</span>
-<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Volatilidade (a.a.)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Volatilidade_aa, <span class="fl">0.01</span>),</span>
-<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Sharpe Real (USD)</span><span class="st">`</span>   <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.3f&quot;</span>, Sharpe_Real),</span>
-<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Peso Máx</span><span class="st">`</span>            <span class="ot">=</span> <span class="fu">percent</span>(Peso_Max, <span class="fl">0.1</span>),</span>
-<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Peso Mín</span><span class="st">`</span>            <span class="ot">=</span> <span class="fu">percent</span>(Peso_Min, <span class="fl">0.1</span>)</span>
-<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>  )</span>
-<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tbl_met, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="dv">6</span>)),</span>
-<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">&quot;Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal).&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>tbl_p <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>pesos_df <span class="sc">|&gt;</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="fu">across</span>(<span class="sc">-</span>Carteira, <span class="sc">~</span> <span class="fu">percent</span>(.x, <span class="at">accuracy =</span> <span class="fl">0.1</span>)))</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tbl_p, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="fu">length</span>(ativos))),</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">&quot;Pesos ótimos (%) em cada carteira de referência.&quot;</span>)</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>tbl_met <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>metricas_df <span class="sc">|&gt;</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>    Carteira,</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Ret. Excesso (a.a.)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Retorno_Excesso_aa, <span class="fl">0.01</span>),</span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Ret. Real (CPI+)</span><span class="st">`</span>    <span class="ot">=</span> <span class="fu">percent</span>(Retorno_Real_aa, <span class="fl">0.01</span>),</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Volatilidade (a.a.)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">percent</span>(Volatilidade_aa, <span class="fl">0.01</span>),</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Sharpe Real (USD)</span><span class="st">`</span>   <span class="ot">=</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.3f&quot;</span>, Sharpe_Real),</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Peso Máx</span><span class="st">`</span>            <span class="ot">=</span> <span class="fu">percent</span>(Peso_Max, <span class="fl">0.1</span>),</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    <span class="st">`</span><span class="at">Peso Mín</span><span class="st">`</span>            <span class="ot">=</span> <span class="fu">percent</span>(Peso_Min, <span class="fl">0.1</span>)</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  )</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>knitr<span class="sc">::</span><span class="fu">kable</span>(tbl_met, <span class="at">row.names =</span> <span class="cn">FALSE</span>, <span class="at">align =</span> <span class="fu">c</span>(<span class="st">&quot;l&quot;</span>, <span class="fu">rep</span>(<span class="st">&quot;r&quot;</span>, <span class="dv">6</span>)),</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">caption =</span> <span class="st">&quot;Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal).&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div id="tbl-pesos-e-metricas" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pesos-e-metricas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 5: Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal).
+Tabela 6: Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal).
 </figcaption>
 <div aria-describedby="tbl-pesos-e-metricas-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -3204,42 +3347,42 @@ Tabela 5: Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo
 <h2 data-number="4" class="anchored" data-anchor-id="análises-de-sensibilidade-testes-didáticos"><span class="header-section-number">4</span> Análises de Sensibilidade (Testes Didáticos)</h2>
 <section id="sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7" class="level3" data-number="4.1">
 <h3 data-number="4.1" class="anchored" data-anchor-id="sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">4.1</span> Sensibilidade à <em>View</em> Relativa <span class="math inline">\(Q_2\)</span> (<code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</h3>
-<p>Variamos <span class="math inline">\(Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]\)</span> de <code>-4%</code> a <code>+6%</code> a.a. mantendo as demais <em>views</em> constantes, observando a migração contínua de retorno posterior e peso <em>long-only</em> entre os dois blocos americanos (os pontos <code>X</code> mostram o equilíbrio <span class="math inline">\(\Pi\)</span> / <span class="math inline">\(w_m\)</span> sem <em>views</em>).</p>
+<p>Variamos <span class="math inline">\(Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]\)</span> de <code>-4%</code> a <code>+6%</code> a.a. mantendo as demais <em>views</em> constantes, observando a migração contínua de retorno posterior e peso <em>long-only</em> entre os dois blocos americanos (os pontos <code>X</code> mostram o equilíbrio <span class="math inline">\(\Pi\)</span> / <span class="math inline">\(w_m\)</span> sem <em>views</em>). Repare que a nossa <em>view</em> conservadora (<strong>+0,50%</strong>) fica à esquerda do ponto <code>X</code> de equilíbrio (<strong>+1,86%</strong>), sinalizando que partimos de uma postura ligeiramente mais cautelosa em <code>Mag7</code> do que o mercado global.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>q_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sensibilidade_Q <span class="sc">|&gt;</span></span>
-<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Ativo <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(Q2, Ativo, <span class="st">`</span><span class="at">Retorno Posterior (Excesso)</span><span class="st">`</span> <span class="ot">=</span> Mu_BL_Excesso, <span class="st">`</span><span class="at">Peso Ótimo (Long-Only)</span><span class="st">`</span> <span class="ot">=</span> Peso_LongOnly) <span class="sc">|&gt;</span></span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">c</span>(Q2, Ativo), <span class="at">names_to =</span> <span class="st">&quot;Metrica&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Valor&quot;</span>)</span>
-<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a>q_eq <span class="ot">&lt;-</span> <span class="fu">unname</span>(resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;Mag7&quot;</span>] <span class="sc">-</span> resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;SP500_ex_Mag7&quot;</span>])</span>
-<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>eq_pts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
-<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Q2 =</span> q_eq,</span>
-<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">Ativo =</span> <span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>, <span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>),</span>
-<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">Metrica =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;Retorno Posterior (Excesso)&quot;</span>, <span class="st">&quot;Peso Ótimo (Long-Only)&quot;</span>), <span class="at">each =</span> <span class="dv">2</span>),</span>
-<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">Valor =</span> <span class="fu">unname</span>(<span class="fu">c</span>(</span>
-<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>    resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;Mag7&quot;</span>], resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;SP500_ex_Mag7&quot;</span>],</span>
-<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>    resultados_bl<span class="sc">$</span>w_m[<span class="st">&quot;Mag7&quot;</span>], resultados_bl<span class="sc">$</span>w_m[<span class="st">&quot;SP500_ex_Mag7&quot;</span>]</span>
-<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  ))</span>
-<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>)</span>
-<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(q_df, <span class="fu">aes</span>(<span class="at">x =</span> Q2, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo)) <span class="sc">+</span></span>
-<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> eq_pts, <span class="fu">aes</span>(<span class="at">x =</span> Q2, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo), <span class="at">shape =</span> <span class="dv">4</span>, <span class="at">size =</span> <span class="fl">3.5</span>, <span class="at">stroke =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
-<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> resultados_bl<span class="sc">$</span>views<span class="sc">$</span>Q[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
-<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> Metrica, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">&quot;free_y&quot;</span>) <span class="sc">+</span></span>
-<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
-<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
-<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> BBM_PALETTE[<span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)]) <span class="sc">+</span></span>
-<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Sensibilidade à View Relativa&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;(Mag7 - SP500_ex_Mag7)&quot;</span>),</span>
-<span id="cb9-28"><a href="#cb9-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">bquote</span>(<span class="st">&quot;Linha tracejada =&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;do YAML; X = ponto implícito de equilíbrio (&quot;</span> <span class="sc">*</span> Pi <span class="sc">*</span> <span class="st">&quot;,&quot;</span> <span class="sc">~</span> w[m] <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
-<span id="cb9-29"><a href="#cb9-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">bquote</span>(<span class="st">&quot;Spread esperado&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;(Mag7 - SP500_ex_Mag7)&quot;</span>), <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="cn">NULL</span></span>
-<span id="cb9-30"><a href="#cb9-30" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb9-31"><a href="#cb9-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb9-32"><a href="#cb9-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>q_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sensibilidade_Q <span class="sc">|&gt;</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Ativo <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(Q2, Ativo, <span class="st">`</span><span class="at">Retorno Posterior (Excesso)</span><span class="st">`</span> <span class="ot">=</span> Mu_BL_Excesso, <span class="st">`</span><span class="at">Peso Ótimo (Long-Only)</span><span class="st">`</span> <span class="ot">=</span> Peso_LongOnly) <span class="sc">|&gt;</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">c</span>(Q2, Ativo), <span class="at">names_to =</span> <span class="st">&quot;Metrica&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Valor&quot;</span>)</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>q_eq <span class="ot">&lt;-</span> <span class="fu">unname</span>(resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;Mag7&quot;</span>] <span class="sc">-</span> resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;SP500_ex_Mag7&quot;</span>])</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>eq_pts <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>  <span class="at">Q2 =</span> q_eq,</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>  <span class="at">Ativo =</span> <span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>, <span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>),</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">Metrica =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">&quot;Retorno Posterior (Excesso)&quot;</span>, <span class="st">&quot;Peso Ótimo (Long-Only)&quot;</span>), <span class="at">each =</span> <span class="dv">2</span>),</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">Valor =</span> <span class="fu">unname</span>(<span class="fu">c</span>(</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>    resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;Mag7&quot;</span>], resultados_bl<span class="sc">$</span>Pi[<span class="st">&quot;SP500_ex_Mag7&quot;</span>],</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>    resultados_bl<span class="sc">$</span>w_m[<span class="st">&quot;Mag7&quot;</span>], resultados_bl<span class="sc">$</span>w_m[<span class="st">&quot;SP500_ex_Mag7&quot;</span>]</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  ))</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(q_df, <span class="fu">aes</span>(<span class="at">x =</span> Q2, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo)) <span class="sc">+</span></span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> eq_pts, <span class="fu">aes</span>(<span class="at">x =</span> Q2, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo), <span class="at">shape =</span> <span class="dv">4</span>, <span class="at">size =</span> <span class="fl">3.5</span>, <span class="at">stroke =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> resultados_bl<span class="sc">$</span>views<span class="sc">$</span>Q[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> Metrica, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">&quot;free_y&quot;</span>) <span class="sc">+</span></span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> BBM_PALETTE[<span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)]) <span class="sc">+</span></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Sensibilidade à View Relativa&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;(Mag7 - SP500_ex_Mag7)&quot;</span>),</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">bquote</span>(<span class="st">&quot;Linha tracejada =&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;do YAML; X = ponto implícito de equilíbrio (&quot;</span> <span class="sc">*</span> Pi <span class="sc">*</span> <span class="st">&quot;,&quot;</span> <span class="sc">~</span> w[m] <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">bquote</span>(<span class="st">&quot;Spread esperado&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;(Mag7 - SP500_ex_Mag7)&quot;</span>), <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="cn">NULL</span></span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-sens-q" class="quarto-float quarto-figure quarto-figure-center anchored" width="844.8">
@@ -3261,32 +3404,32 @@ Figura 3
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>inc_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sensibilidade_incerteza <span class="sc">|&gt;</span></span>
-<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Ativo <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)) <span class="sc">|&gt;</span></span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(Confianca_c2, Ativo,</span>
-<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Retorno Posterior (Excesso)</span><span class="st">`</span> <span class="ot">=</span> Mu_BL_Excesso,</span>
-<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Peso Ótimo (Long-Only)</span><span class="st">`</span> <span class="ot">=</span> Peso_LongOnly) <span class="sc">|&gt;</span></span>
-<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">c</span>(Confianca_c2, Ativo), <span class="at">names_to =</span> <span class="st">&quot;Metrica&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Valor&quot;</span>)</span>
-<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>c2_pct <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.0f%%&quot;</span>, resultados_bl<span class="sc">$</span>views<span class="sc">$</span>confidences[<span class="dv">2</span>] <span class="sc">*</span> <span class="dv">100</span>)</span>
-<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>q2_pct <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;%+.2f%% a.a.&quot;</span>, resultados_bl<span class="sc">$</span>views<span class="sc">$</span>Q[<span class="dv">2</span>] <span class="sc">*</span> <span class="dv">100</span>)</span>
-<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(inc_df, <span class="fu">aes</span>(<span class="at">x =</span> Confianca_c2, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo)) <span class="sc">+</span></span>
-<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
-<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> resultados_bl<span class="sc">$</span>views<span class="sc">$</span>confidences[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
-<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> Metrica, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">&quot;free_y&quot;</span>) <span class="sc">+</span></span>
-<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
-<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
-<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> BBM_PALETTE[<span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)]) <span class="sc">+</span></span>
-<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Sensibilidade à Confiança / Incerteza (&quot;</span> <span class="sc">*</span> c[<span class="dv">2</span>] <span class="sc">*</span> <span class="st">&quot;) na View Mag7 - SP500_ex_Mag7&quot;</span>),</span>
-<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">bquote</span>(<span class="st">&quot;Linha tracejada = confiança base do YAML (&quot;</span> <span class="sc">*</span> .(c2_pct) <span class="sc">*</span> <span class="st">&quot;);&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;fixo em&quot;</span> <span class="sc">~</span> .(q2_pct)),</span>
-<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">bquote</span>(<span class="st">&quot;Confiança&quot;</span> <span class="sc">~</span> c[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;(menor&quot;</span> <span class="sc">~</span> c[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;= maior incerteza em&quot;</span> <span class="sc">~</span> Omega <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
-<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="cn">NULL</span></span>
-<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>inc_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sensibilidade_incerteza <span class="sc">|&gt;</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">filter</span>(Ativo <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)) <span class="sc">|&gt;</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">select</span>(Confianca_c2, Ativo,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Retorno Posterior (Excesso)</span><span class="st">`</span> <span class="ot">=</span> Mu_BL_Excesso,</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>         <span class="st">`</span><span class="at">Peso Ótimo (Long-Only)</span><span class="st">`</span> <span class="ot">=</span> Peso_LongOnly) <span class="sc">|&gt;</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">pivot_longer</span>(<span class="sc">-</span><span class="fu">c</span>(Confianca_c2, Ativo), <span class="at">names_to =</span> <span class="st">&quot;Metrica&quot;</span>, <span class="at">values_to =</span> <span class="st">&quot;Valor&quot;</span>)</span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>c2_pct <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;%.0f%%&quot;</span>, resultados_bl<span class="sc">$</span>views<span class="sc">$</span>confidences[<span class="dv">2</span>] <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>q2_pct <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">&quot;%+.2f%% a.a.&quot;</span>, resultados_bl<span class="sc">$</span>views<span class="sc">$</span>Q[<span class="dv">2</span>] <span class="sc">*</span> <span class="dv">100</span>)</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(inc_df, <span class="fu">aes</span>(<span class="at">x =</span> Confianca_c2, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo)) <span class="sc">+</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> resultados_bl<span class="sc">$</span>views<span class="sc">$</span>confidences[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> Metrica, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">&quot;free_y&quot;</span>) <span class="sc">+</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="dv">1</span>)) <span class="sc">+</span></span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> BBM_PALETTE[<span class="fu">c</span>(<span class="st">&quot;Mag7&quot;</span>, <span class="st">&quot;SP500_ex_Mag7&quot;</span>)]) <span class="sc">+</span></span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Sensibilidade à Confiança / Incerteza (&quot;</span> <span class="sc">*</span> c[<span class="dv">2</span>] <span class="sc">*</span> <span class="st">&quot;) na View Mag7 - SP500_ex_Mag7&quot;</span>),</span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">bquote</span>(<span class="st">&quot;Linha tracejada = confiança base do YAML (&quot;</span> <span class="sc">*</span> .(c2_pct) <span class="sc">*</span> <span class="st">&quot;);&quot;</span> <span class="sc">~</span> Q[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;fixo em&quot;</span> <span class="sc">~</span> .(q2_pct)),</span>
+<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">bquote</span>(<span class="st">&quot;Confiança&quot;</span> <span class="sc">~</span> c[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;(menor&quot;</span> <span class="sc">~</span> c[<span class="dv">2</span>] <span class="sc">~</span> <span class="st">&quot;= maior incerteza em&quot;</span> <span class="sc">~</span> Omega <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
+<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>    <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="cn">NULL</span></span>
+<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
+<span id="cb11-26"><a href="#cb11-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;top&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-sens-incerteza" class="quarto-float quarto-figure quarto-figure-center anchored" width="844.8">
@@ -3305,37 +3448,37 @@ Figura 4
 <section id="sensibilidade-à-aversão-ao-risco-delta" class="level3" data-number="4.3">
 <h3 data-number="4.3" class="anchored" data-anchor-id="sensibilidade-à-aversão-ao-risco-delta"><span class="header-section-number">4.3</span> Sensibilidade à Aversão ao Risco (<span class="math inline">\(\delta\)</span>)</h3>
 <ul>
-<li><strong>Painel A (Preferência do investidor <span class="math inline">\(\delta_{\text{inv}}\)</span>):</strong> Mantendo <span class="math inline">\(\Pi\)</span> e <span class="math inline">\(\mu_{\text{BL}}\)</span> fixos no equilíbrio (<span class="math inline">\(\delta_{\text{mkt}} = 2.5\)</span>), maior <span class="math inline">\(\delta_{\text{inv}}\)</span> reduz alocação em renda variável e <code>Bitcoin</code> em favor de <code>US_Bonds</code> e <code>NTNB</code>.</li>
+<li><strong>Painel A (Preferência do investidor <span class="math inline">\(\delta_{\text{inv}}\)</span>):</strong> Mantendo <span class="math inline">\(\Pi\)</span> e <span class="math inline">\(\mu_{\text{BL}}\)</span> fixos no equilíbrio (<span class="math inline">\(\delta_{\text{mkt}} = 2.5\)</span>), maior <span class="math inline">\(\delta_{\text{inv}}\)</span> reduz alocação em renda variável e <code>Bitcoin</code> em favor de <code>US_Bonds</code> e <code>NTNB</code>. <em>(Guarde este painel em mente: na Etapa 3 — ALM — a idade, o salário e o passivo farão exatamente o papel de alterar a aversão ao risco efetiva <span class="math inline">\(\delta_{\text{ef}}\)</span>!)</em></li>
 <li><strong>Painel B (Escala de equilíbrio <span class="math inline">\(\delta_{\text{mkt}}\)</span>):</strong> Recalculando <span class="math inline">\(\Pi = \delta \Sigma w_m\)</span>, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a <span class="math inline">\(\delta\)</span>.</li>
 </ul>
 <div class="cell">
 <details class="code-fold">
 <summary>Mostrar código</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>d_inv_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sens_delta_inv <span class="sc">|&gt;</span></span>
-<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(delta, Ativo, <span class="at">Valor =</span> Peso_LongOnly,</span>
-<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">Painel =</span> <span class="st">&quot;A. Pesos Ótimos vs. Aversão ao Risco do Investidor (posterior fixo)&quot;</span>)</span>
-<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>d_mkt_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sens_delta_mkt <span class="sc">|&gt;</span></span>
-<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(delta, Ativo, <span class="at">Valor =</span> Mu_BL_Excesso,</span>
-<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>            <span class="at">Painel =</span> <span class="st">&quot;B. Retorno Posterior (Excesso) vs. Aversão ao Risco de Equilíbrio&quot;</span>)</span>
-<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>d_plot <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(d_inv_df, d_mkt_df) <span class="sc">|&gt;</span></span>
-<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Ativo =</span> <span class="fu">factor</span>(Ativo, <span class="at">levels =</span> ativos))</span>
-<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(d_plot, <span class="fu">aes</span>(<span class="at">x =</span> delta, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo)) <span class="sc">+</span></span>
-<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.95</span>) <span class="sc">+</span></span>
-<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">1.8</span>) <span class="sc">+</span></span>
-<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> resultados_bl<span class="sc">$</span>delta, <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
-<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> Painel, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">&quot;free_y&quot;</span>) <span class="sc">+</span></span>
-<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
-<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> BBM_PALETTE) <span class="sc">+</span></span>
-<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
-<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Sensibilidade ao Parâmetro de Aversão ao Risco (&quot;</span> <span class="sc">*</span> delta <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
-<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">bquote</span>(<span class="st">&quot;Linha tracejada =&quot;</span> <span class="sc">~</span> delta <span class="sc">~</span> <span class="st">&quot;base do YAML (&quot;</span> <span class="sc">*</span> .(<span class="fu">sprintf</span>(<span class="st">&quot;%.1f&quot;</span>, resultados_bl<span class="sc">$</span>delta)) <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
-<span id="cb11-22"><a href="#cb11-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">bquote</span>(<span class="st">&quot;Aversão ao risco (&quot;</span> <span class="sc">*</span> delta <span class="sc">*</span> <span class="st">&quot;)&quot;</span>), <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="cn">NULL</span></span>
-<span id="cb11-23"><a href="#cb11-23" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
-<span id="cb11-24"><a href="#cb11-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
-<span id="cb11-25"><a href="#cb11-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;bottom&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>d_inv_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sens_delta_inv <span class="sc">|&gt;</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(delta, Ativo, <span class="at">Valor =</span> Peso_LongOnly,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>            <span class="at">Painel =</span> <span class="st">&quot;A. Pesos Ótimos vs. Aversão ao Risco do Investidor (posterior fixo)&quot;</span>)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>d_mkt_df <span class="ot">&lt;-</span> resultados_bl<span class="sc">$</span>sens_delta_mkt <span class="sc">|&gt;</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">transmute</span>(delta, Ativo, <span class="at">Valor =</span> Mu_BL_Excesso,</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>            <span class="at">Painel =</span> <span class="st">&quot;B. Retorno Posterior (Excesso) vs. Aversão ao Risco de Equilíbrio&quot;</span>)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>d_plot <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(d_inv_df, d_mkt_df) <span class="sc">|&gt;</span></span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Ativo =</span> <span class="fu">factor</span>(Ativo, <span class="at">levels =</span> ativos))</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(d_plot, <span class="fu">aes</span>(<span class="at">x =</span> delta, <span class="at">y =</span> Valor, <span class="at">color =</span> Ativo)) <span class="sc">+</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">0.95</span>) <span class="sc">+</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">1.8</span>) <span class="sc">+</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> resultados_bl<span class="sc">$</span>delta, <span class="at">linetype =</span> <span class="st">&quot;dashed&quot;</span>, <span class="at">color =</span> <span class="st">&quot;#58595b&quot;</span>) <span class="sc">+</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> Painel, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">&quot;free_y&quot;</span>) <span class="sc">+</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">labels =</span> <span class="fu">percent_format</span>(<span class="at">accuracy =</span> <span class="fl">0.1</span>)) <span class="sc">+</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_color_manual</span>(<span class="at">values =</span> BBM_PALETTE) <span class="sc">+</span></span>
+<span id="cb12-19"><a href="#cb12-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(</span>
+<span id="cb12-20"><a href="#cb12-20" aria-hidden="true" tabindex="-1"></a>    <span class="at">title =</span> <span class="fu">bquote</span>(<span class="st">&quot;Sensibilidade ao Parâmetro de Aversão ao Risco (&quot;</span> <span class="sc">*</span> delta <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
+<span id="cb12-21"><a href="#cb12-21" aria-hidden="true" tabindex="-1"></a>    <span class="at">subtitle =</span> <span class="fu">bquote</span>(<span class="st">&quot;Linha tracejada =&quot;</span> <span class="sc">~</span> delta <span class="sc">~</span> <span class="st">&quot;base do YAML (&quot;</span> <span class="sc">*</span> .(<span class="fu">sprintf</span>(<span class="st">&quot;%.1f&quot;</span>, resultados_bl<span class="sc">$</span>delta)) <span class="sc">*</span> <span class="st">&quot;)&quot;</span>),</span>
+<span id="cb12-22"><a href="#cb12-22" aria-hidden="true" tabindex="-1"></a>    <span class="at">x =</span> <span class="fu">bquote</span>(<span class="st">&quot;Aversão ao risco (&quot;</span> <span class="sc">*</span> delta <span class="sc">*</span> <span class="st">&quot;)&quot;</span>), <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">color =</span> <span class="cn">NULL</span></span>
+<span id="cb12-23"><a href="#cb12-23" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">+</span></span>
+<span id="cb12-24"><a href="#cb12-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">11</span>) <span class="sc">+</span></span>
+<span id="cb12-25"><a href="#cb12-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">&quot;bottom&quot;</span>)</span></code></pre></div><button title="Copiar para a área de transferência" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-sens-delta" class="quarto-float quarto-figure quarto-figure-center anchored" width="864">
@@ -3361,7 +3504,12 @@ Figura 5
 <li><strong>Reversão exata de <span class="math inline">\(w_m\)</span> (<em>Market Cap</em>) sem <em>views</em> (analítico):</strong> erro máximo = <strong>9.14e-16</strong>.</li>
 <li><strong>Reversão exata de <span class="math inline">\(w_m\)</span> (<em>Market Cap</em>) sem <em>views</em> (<code>quadprog</code>):</strong> erro máximo = <strong>2.78e-16</strong>.</li>
 </ul>
-<p>O arquivo <strong><code>data/resultados_bl_base.rda</code></strong> fica salvo com <span class="math inline">\(\mu_{\text{BL}}\)</span> e <span class="math inline">\(\Sigma_{\text{BL}}\)</span> em USD Real, pronto para acoplarmos a <strong>Etapa 3 (ALM)</strong>: nela, o fator <code>r_brl_usd_real</code> já armazenado em <code>fatores_macro_mensais</code> permitirá expressar o Passivo de Consumo brasileiro (<span class="math inline">\(L_0\)</span>) e o Capital Humano (<span class="math inline">\(H_0\)</span>) diretamente em USD Real, fazendo a alocação doméstica (<code>NTNB</code> e <code>CDI</code>) emergir exatamente da imunização das obrigações do investidor brasileiro.</p>
+<p>O arquivo <strong><code>data/resultados_bl_base.rda</code></strong> fica salvo e pronto para alimentar a <strong>Etapa 3 (ALM — <code>03_alm_surplus.html</code>)</strong>, levando exatamente três insumos desta aula:</p>
+<ul>
+<li><strong>Vetor posterior <span class="math inline">\(\mu_{\text{BL}}\)</span></strong> em excesso ao juro real americano (<code>CPI+</code>).</li>
+<li><strong>Covariância preditiva <span class="math inline">\(\Sigma_{\text{BL}}\)</span></strong> anualizada em USD Real (base também para o modelo fatorial de consumo e capital humano via <code>r_brl_usd_real</code>).</li>
+<li><strong>Carteira tangente <span class="math inline">\(w_{\text{tan}}^{\text{BL}}\)</span></strong> (que entra diretamente como o 1º vetor — <em>Superávit BL</em> — da decomposição analítica do balanço pessoal, antes de somarmos <span class="math inline">\(+L_0\beta_L\)</span>, <span class="math inline">\(-H_0\beta_H\)</span> e <span class="math inline">\(-E_0 e_{\text{CDI}}\)</span>).</li>
+</ul>
 </section>
 
 </main>
