@@ -10,11 +10,9 @@ format:
     toc: true
     toc-depth: 3
     number-sections: true
-    code-fold: true
-    code-summary: "Mostrar código"
     embed-resources: true
 execute:
-  echo: true
+  echo: false
   warning: false
   message: false
 ---
@@ -70,7 +68,7 @@ Antes de escrever qualquer equação, vale dar um passo atrás e situar exatamen
 
 ### Onde paramos na Etapa 2 (Black-Litterman Purista)
 
-No relatório anterior (`02_black_litterman_base.html`), construímos um motor **Black-Litterman Purista em USD Real** (descontado do US CPI) sobre 7 ativos negociáveis (`CDI`, `NTNB`, `Bolsa_BR`, `SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`). Esse motor nos devolveu três insumos prontos e auditados:
+No relatório anterior, construímos o modelo **Black-Litterman Purista em USD Real** (descontado do US CPI) sobre 7 ativos negociáveis (`CDI`, `NTNB`, `Bolsa_BR`, `SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`). Ele nos devolveu três insumos prontos:
 
 * **Vetor de retornos esperados posteriores ($\mu_{\text{BL}}$):** combina o equilíbrio global por *Market Cap* ($\Pi = \delta \Sigma w_m$) com as 4 *views* estruturais de 5–10 anos calibradas via Idzorek (`NTNB - CDI`, `Bolsa_BR - CDI`, `Mag7 - SP500_ex_Mag7` e `US_Bonds`, mantendo `Bitcoin` neutro).
 * **Matriz de covariância preditiva ($\Sigma_{\text{BL}}$):** mede a volatilidade e a correlação anualizadas entre os 7 ativos sob o mesmo numerário (**USD Real**), incorporando a incerteza das estimativas.
@@ -113,7 +111,7 @@ Do lado esquerdo estão os recursos totais que a pessoa controla hoje (dinheiro 
 
 ### Dicionário de Variáveis e Equações do Balanço
 
-Antes de ler as fórmulas, a tabela abaixo apresenta todos os símbolos usados nesta etapa, suas unidades e sua intuição econômica. Todos os parâmetros pessoais são editáveis em `config/alm_scenarios.yaml`.
+Antes de ler as fórmulas, a tabela abaixo apresenta todos os símbolos usados nesta etapa, suas unidades e sua intuição econômica.
 
 ```{r tbl-glossario-alm}
 glossario_df <- data.frame(
@@ -259,9 +257,9 @@ onde:
 
 ### Validação empírica do numerário USD Real
 
-Alguém poderia perguntar em aula: *"Será que medir um passivo brasileiro em USD Real realmente funciona, ou estamos distorcendo tudo com câmbio?"* Testamos isso diretamente regredindo o fator mensal real de consumo brasileiro em dólar (`r_brl_usd_real`, com volatilidade anualizada de **`r fmt_pct(resultados_alm$audit_fator_consumo$vol_brl_usd_real_aa, 0.01)`**) nos retornos dos 7 ativos negociáveis:
+Alguém poderia perguntar em aula: *"Será que medir um passivo brasileiro em USD Real realmente funciona, ou estamos distorcendo tudo com câmbio?"* Testamos isso diretamente regredindo a variação mensal do custo de vida brasileiro medido em dólar real (IPCA convertido pelo câmbio e deflacionado pelo CPI americano, com volatilidade anualizada de **`r fmt_pct(resultados_alm$audit_fator_consumo$vol_brl_usd_real_aa, 0.01)`**) nos retornos dos 7 ativos negociáveis:
 
-* **Resultado OLS:** **$R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`%**, com volatilidade residual anualizada de apenas **`r fmt_pct(resultados_alm$audit_fator_consumo$residual_vol_aa, 0.01)` a.a.**
+* **Resultado estatístico:** **$R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`%**, com volatilidade residual anualizada de apenas **`r fmt_pct(resultados_alm$audit_fator_consumo$residual_vol_aa, 0.01)` a.a.**
 
 Em outras palavras, os 7 ativos já contêm praticamente toda a informação cambial e inflacionária necessária para replicar o custo de vida brasileiro dentro do motor em USD Real.
 
@@ -331,7 +329,7 @@ Quando resolvemos a condição de primeira ordem dessa maximização (sujeito a 
 
 $$w_{\text{inv}}^* = \underbrace{\frac{S_0}{W_{\text{inv}}} w_{\text{tan}}^{\text{BL}}}_{\text{1. Superávit BL}} \;+\; \underbrace{\frac{L_0}{W_{\text{inv}}} \beta_L}_{\text{2. Hedge Consumo (+)}} \;-\; \underbrace{\frac{H_0}{W_{\text{inv}}} \beta_H}_{\text{3. Hedge Renda (-)}} \;-\; \underbrace{\frac{E_0}{W_{\text{inv}}} e_{\text{CDI}}}_{\text{4. Abate Reserva CDI (-)}}$$
 
-*(Quando a soma parcial dos quatro termos não fecha exatamente em 100%, o ajuste orçamentário mínimo aloca a diferença residual na carteira de variância mínima global, mantendo identidade exata com a solução de Lagrange — validada numericamente ao final do relatório.)*
+*(Quando a soma parcial dos quatro termos não fecha exatamente em 100%, o ajuste orçamentário mínimo aloca a diferença residual na carteira de variância mínima global, preservando exatamente a solução ótima de Lagrange.)*
 
 Leia cada vetor e **seu sinal algébrico** como uma história econômica:
 
@@ -395,7 +393,7 @@ ggplot(dec_plot, aes(x = Ativo, y = Peso, fill = Componente)) +
 
 ## Carteiras Ótimas na Prática (*Long-Only*) e o Paradoxo do Risco Real
 
-A solução analítica da seção anterior é excelente para *entender* os mecanismos, mas um investidor pessoa física normalmente não opera alavancado nem vendido a descoberto em `CDI` ou `Bolsa_BR`. Por isso, resolvemos exatamente o mesmo problema de maximização de utilidade do superávit via programação quadrática (`quadprog::solve.QP`) sobre $W_{\text{inv}}$, impondo apenas o orçamento ($\mathbf{1}^\top w_{\text{inv}} = 1$) e a proibição de vendas a descoberto ($w_{\text{inv}} \ge 0$) — **sem piso artificial em `CDI` e sem tetos máximos**:
+A solução analítica da seção anterior é excelente para *entender* os mecanismos, mas um investidor pessoa física normalmente não opera alavancado nem vendido a descoberto em `CDI` ou `Bolsa_BR`. Por isso, resolvemos exatamente o mesmo problema de maximização de utilidade do superávit via programação quadrática sobre $W_{\text{inv}}$, impondo apenas o orçamento ($\mathbf{1}^\top w_{\text{inv}} = 1$) e a proibição de vendas a descoberto ($w_{\text{inv}} \ge 0$) — **sem piso artificial em `CDI` e sem tetos máximos**:
 
 $$\max_{w_{\text{inv}}} \ \mu_{\text{BL}}^\top w_{\text{inv}} - \frac{\delta}{2\, s_{\text{inv}}} \left(w_{\text{inv}} - w_{\text{hedge,inv}}\right)^\top \Sigma_{\text{BL}} \left(w_{\text{inv}} - w_{\text{hedge,inv}}\right)$$
 
@@ -629,17 +627,9 @@ ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo)) +
 
 ---
 
-## Validações Numéricas e Síntese Final da Aula
-
-Todas as invariantes matemáticas foram verificadas automaticamente em `R/04_otimizacao_restrita.R`:
-
-* **Equivalência exata entre a decomposição em 4 vetores sobre $W_{\text{inv}}$ e o QP irrestrito nos 5 perfis:** erro máximo absoluto = **`r formatC(resultados_alm$max_err_decomp_vs_qp, format = "e", digits = 2)`**.
-* **Poder explicativo dos 7 ativos sobre o fator real de consumo BRL/USD (`r_brl_usd_real`):** $R^2 =$ **`r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`%**.
-* **Solvência e liquidez:** todos os 5 perfis atendem $S_0 > 0$ e $W_{\text{inv}} > 0$ com soma exata $\sum w_{\text{inv}} = \sum w_{\text{total}} = 1$.
-
-### Síntese em 4 lições (conectando todo o projeto)
+## Síntese Final da Aula
 
 1. **Numerário consistente (Etapa 1):** colocar os 7 ativos, o consumo e o capital humano em **USD Real** permite medir todo risco e toda correlação sem vieses monetários escondidos — e o $R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`% confirma que o espaço dos 7 ativos captura o custo de vida brasileiro.
-2. **Separação entre mercado e vida pessoal (Etapa 2 → Etapa 3):** o **Black-Litterman Purista** (`02_black_litterman_base.html`) fornece $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e o vetor $w_{\text{tan}}^{\text{BL}}$ usando *views* estruturais de 5–10 anos; o **ALM** (`03_alm_surplus.html`) usa esse insumo dentro do termo de *Superávit BL* e soma os vetores pessoais de consumo ($+L_0$), carreira ($-H_0$) e reserva ($-E_0$).
+2. **Separação entre mercado e vida pessoal (Etapa 2 → Etapa 3):** o **Black-Litterman Purista** fornece $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e o vetor $w_{\text{tan}}^{\text{BL}}$ usando *views* estruturais de 5–10 anos; o **ALM** usa esse insumo dentro do termo de *Superávit BL* e soma os vetores pessoais de consumo ($+L_0$), carreira ($-H_0$) e reserva ($-E_0$).
 3. ***Home bias* e diversificação como consequência, não dogma:** `NTNB` domina a carteira do **Aposentado** por necessidade real de casar passivos em IPCA; já `US_Bonds` domina a do **Empresário Maduro** porque o risco Brasil já está concentrado no CNPJ.
 4. **Risco certo na régua certa:** otimizar pensando apenas na `Asset Vol` da corretora engana. O verdadeiro papel de uma alocação pessoal é controlar a volatilidade do **superávit econômico (`Net Vol / S_0`)** — preservando liquidez imediata no *Cash Bucket* e o poder de compra ao longo de todo o ciclo de vida.
