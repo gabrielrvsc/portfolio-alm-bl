@@ -8,7 +8,7 @@
 
 <meta name="author" content="Projeto portfolio-alm-bl">
 
-<title>Modelo Black-Litterman Purista em USD Real (Sem ALM)</title>
+<title>Modelo Black-Litterman Purista em USD Real</title>
 <style>
 
 code{white-space: pre-wrap;}
@@ -2312,25 +2312,28 @@ window.Quarto = {
     <h2 id="toc-title">Índice</h2>
    
   <ul>
-  <li><a href="#premissas-market-cap-global-e-retornos-de-equilíbrio-pi" id="toc-premissas-market-cap-global-e-retornos-de-equilíbrio-pi" class="nav-link active" data-scroll-target="#premissas-market-cap-global-e-retornos-de-equilíbrio-pi"><span class="header-section-number">1</span> Premissas, <em>Market Cap</em> Global e Retornos de Equilíbrio (<span class="math inline">\(\Pi\)</span>)</a>
+  <li><a href="#introdução-e-universo-de-ativos" id="toc-introdução-e-universo-de-ativos" class="nav-link active" data-scroll-target="#introdução-e-universo-de-ativos"><span class="header-section-number">1</span> Introdução e Universo de Ativos</a></li>
+  <li><a href="#equilíbrio-global-por-market-cap-pi" id="toc-equilíbrio-global-por-market-cap-pi" class="nav-link" data-scroll-target="#equilíbrio-global-por-market-cap-pi"><span class="header-section-number">2</span> Equilíbrio Global por <em>Market Cap</em> (<span class="math inline">\(\Pi\)</span>)</a>
   <ul class="collapse">
-  <li><a href="#por-que-o-black-litterman-existe-roteiro-desta-aula" id="toc-por-que-o-black-litterman-existe-roteiro-desta-aula" class="nav-link" data-scroll-target="#por-que-o-black-litterman-existe-roteiro-desta-aula"><span class="header-section-number">1.1</span> Por que o Black-Litterman existe? (Roteiro desta aula)</a></li>
-  <li><a href="#fundamentação-teórica-do-caminho-purista-em-usd-real" id="toc-fundamentação-teórica-do-caminho-purista-em-usd-real" class="nav-link" data-scroll-target="#fundamentação-teórica-do-caminho-purista-em-usd-real"><span class="header-section-number">1.2</span> Fundamentação Teórica do Caminho Purista em USD Real</a></li>
-  <li><a href="#benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" id="toc-benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" class="nav-link" data-scroll-target="#benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio"><span class="header-section-number">1.3</span> Benchmark Escolhido (<em>Market Cap</em> Global) e Retornos de Equilíbrio</a></li>
+  <li><a href="#por-que-o-caminho-purista-em-usd-real" id="toc-por-que-o-caminho-purista-em-usd-real" class="nav-link" data-scroll-target="#por-que-o-caminho-purista-em-usd-real"><span class="header-section-number">2.1</span> Por que o Caminho Purista em USD Real?</a></li>
+  <li><a href="#retornos-de-equilíbrio-implícitos" id="toc-retornos-de-equilíbrio-implícitos" class="nav-link" data-scroll-target="#retornos-de-equilíbrio-implícitos"><span class="header-section-number">2.2</span> Retornos de Equilíbrio Implícitos</a></li>
   </ul></li>
-  <li><a href="#views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl" id="toc-views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl" class="nav-link" data-scroll-target="#views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl"><span class="header-section-number">2</span> <em>Views</em> do Investidor (<span class="math inline">\(P, Q, \Omega\)</span>) e Posterior (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</a>
+  <li><a href="#views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl" id="toc-views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl" class="nav-link" data-scroll-target="#views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl"><span class="header-section-number">3</span> <em>Views</em> do Comitê (<span class="math inline">\(P, Q, \Omega\)</span>) e Retornos Posteriores (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</a>
   <ul class="collapse">
-  <li><a href="#especificação-das-views-p-q-e-omega-sob-idzorek" id="toc-especificação-das-views-p-q-e-omega-sob-idzorek" class="nav-link" data-scroll-target="#especificação-das-views-p-q-e-omega-sob-idzorek"><span class="header-section-number">2.1</span> Especificação das <em>Views</em> (<span class="math inline">\(P\)</span>, <span class="math inline">\(Q\)</span> e <span class="math inline">\(\Omega\)</span> sob Idzorek)</a></li>
-  <li><a href="#comparação-equilíbrio-pi-vs.-posterior-mu_textbl" id="toc-comparação-equilíbrio-pi-vs.-posterior-mu_textbl" class="nav-link" data-scroll-target="#comparação-equilíbrio-pi-vs.-posterior-mu_textbl"><span class="header-section-number">2.2</span> Comparação: Equilíbrio (<span class="math inline">\(\Pi\)</span>) vs. Posterior (<span class="math inline">\(\mu_{\text{BL}}\)</span>)</a></li>
+  <li><a href="#especificação-das-views-p-q-e-omega-sob-idzorek" id="toc-especificação-das-views-p-q-e-omega-sob-idzorek" class="nav-link" data-scroll-target="#especificação-das-views-p-q-e-omega-sob-idzorek"><span class="header-section-number">3.1</span> Especificação das <em>Views</em> (<span class="math inline">\(P\)</span>, <span class="math inline">\(Q\)</span> e <span class="math inline">\(\Omega\)</span> sob Idzorek)</a></li>
+  <li><a href="#comparação-equilíbrio-pi-vs.-posterior-mu_textbl" id="toc-comparação-equilíbrio-pi-vs.-posterior-mu_textbl" class="nav-link" data-scroll-target="#comparação-equilíbrio-pi-vs.-posterior-mu_textbl"><span class="header-section-number">3.2</span> Comparação: Equilíbrio (<span class="math inline">\(\Pi\)</span>) vs. Posterior (<span class="math inline">\(\mu_{\text{BL}}\)</span>)</a></li>
   </ul></li>
-  <li><a href="#carteiras-ótimas-de-referência-sem-alm" id="toc-carteiras-ótimas-de-referência-sem-alm" class="nav-link" data-scroll-target="#carteiras-ótimas-de-referência-sem-alm"><span class="header-section-number">3</span> Carteiras Ótimas de Referência (Sem ALM)</a></li>
-  <li><a href="#análises-de-sensibilidade-testes-didáticos" id="toc-análises-de-sensibilidade-testes-didáticos" class="nav-link" data-scroll-target="#análises-de-sensibilidade-testes-didáticos"><span class="header-section-number">4</span> Análises de Sensibilidade (Testes Didáticos)</a>
+  <li><a href="#carteiras-ótimas-de-referência-sem-passivos-pessoais" id="toc-carteiras-ótimas-de-referência-sem-passivos-pessoais" class="nav-link" data-scroll-target="#carteiras-ótimas-de-referência-sem-passivos-pessoais"><span class="header-section-number">4</span> Carteiras Ótimas de Referência (Sem Passivos Pessoais)</a></li>
+  <li><a href="#análises-de-sensibilidade-testes-didáticos" id="toc-análises-de-sensibilidade-testes-didáticos" class="nav-link" data-scroll-target="#análises-de-sensibilidade-testes-didáticos"><span class="header-section-number">5</span> Análises de Sensibilidade (Testes Didáticos)</a>
   <ul class="collapse">
-  <li><a href="#sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7" id="toc-sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7" class="nav-link" data-scroll-target="#sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">4.1</span> Sensibilidade à <em>View</em> Relativa <span class="math inline">\(Q_2\)</span> (<code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</a></li>
-  <li><a href="#sensibilidade-à-confiança-incerteza-c_2-na-view-mag7-vs.-sp500_ex_mag7" id="toc-sensibilidade-à-confiança-incerteza-c_2-na-view-mag7-vs.-sp500_ex_mag7" class="nav-link" data-scroll-target="#sensibilidade-à-confiança-incerteza-c_2-na-view-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">4.2</span> Sensibilidade à Confiança / Incerteza (<span class="math inline">\(c_2\)</span>) na <em>View</em> <code>Mag7</code> vs. <code>SP500_ex_Mag7</code></a></li>
-  <li><a href="#sensibilidade-à-aversão-ao-risco-delta" id="toc-sensibilidade-à-aversão-ao-risco-delta" class="nav-link" data-scroll-target="#sensibilidade-à-aversão-ao-risco-delta"><span class="header-section-number">4.3</span> Sensibilidade à Aversão ao Risco (<span class="math inline">\(\delta\)</span>)</a></li>
+  <li><a href="#sensibilidade-à-view-2-q_2-mag7-vs.-sp500_ex_mag7" id="toc-sensibilidade-à-view-2-q_2-mag7-vs.-sp500_ex_mag7" class="nav-link" data-scroll-target="#sensibilidade-à-view-2-q_2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">5.1</span> Sensibilidade à <em>View</em> 2 (<span class="math inline">\(Q_2\)</span>: <code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</a></li>
+  <li><a href="#sensibilidade-à-confiança-c_2-na-view-2-mag7-vs.-sp500_ex_mag7" id="toc-sensibilidade-à-confiança-c_2-na-view-2-mag7-vs.-sp500_ex_mag7" class="nav-link" data-scroll-target="#sensibilidade-à-confiança-c_2-na-view-2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">5.2</span> Sensibilidade à Confiança (<span class="math inline">\(c_2\)</span>) na <em>View</em> 2 (<code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</a></li>
+  <li><a href="#sensibilidade-à-aversão-ao-risco-delta" id="toc-sensibilidade-à-aversão-ao-risco-delta" class="nav-link" data-scroll-target="#sensibilidade-à-aversão-ao-risco-delta"><span class="header-section-number">5.3</span> Sensibilidade à Aversão ao Risco (<span class="math inline">\(\delta\)</span>)</a></li>
   </ul></li>
-  <li><a href="#ponte-para-a-etapa-3-alm" id="toc-ponte-para-a-etapa-3-alm" class="nav-link" data-scroll-target="#ponte-para-a-etapa-3-alm"><span class="header-section-number">5</span> Ponte para a Etapa 3 (ALM)</a></li>
+  <li><a href="#ponte-para-o-personal-alm-e-glossário-de-consulta" id="toc-ponte-para-o-personal-alm-e-glossário-de-consulta" class="nav-link" data-scroll-target="#ponte-para-o-personal-alm-e-glossário-de-consulta"><span class="header-section-number">6</span> Ponte para o Personal ALM e Glossário de Consulta</a>
+  <ul class="collapse">
+  <li><a href="#glossário-de-símbolos-consulta-rápida" id="toc-glossário-de-símbolos-consulta-rápida" class="nav-link" data-scroll-target="#glossário-de-símbolos-consulta-rápida"><span class="header-section-number">6.1</span> Glossário de Símbolos (Consulta Rápida)</a></li>
+  </ul></li>
   </ul>
 </nav>
 </div>
@@ -2338,8 +2341,8 @@ window.Quarto = {
 
 <header id="title-block-header" class="quarto-title-block default">
 <div class="quarto-title">
-<h1 class="title">Modelo Black-Litterman Purista em USD Real (Sem ALM)</h1>
-<p class="subtitle lead">Etapa 2 — Equilíbrio Global por Market Cap, Views Livres de Câmbio, Posterior e Sensibilidades</p>
+<h1 class="title">Modelo Black-Litterman Purista em USD Real</h1>
+<p class="subtitle lead">Etapa 2 — Universo de Ativos, Equilíbrio Global, Views Estruturais e Carteiras Ótimas</p>
 </div>
 
 
@@ -2356,7 +2359,7 @@ window.Quarto = {
     <div>
     <div class="quarto-title-meta-heading">Data de Publicação</div>
     <div class="quarto-title-meta-contents">
-      <p class="date">22 de dezembro de 2026</p>
+      <p class="date">28 de dezembro de 2026</p>
     </div>
   </div>
   
@@ -2368,89 +2371,67 @@ window.Quarto = {
 </header>
 
 
-<section id="premissas-market-cap-global-e-retornos-de-equilíbrio-pi" class="level2" data-number="1">
-<h2 data-number="1" class="anchored" data-anchor-id="premissas-market-cap-global-e-retornos-de-equilíbrio-pi"><span class="header-section-number">1</span> Premissas, <em>Market Cap</em> Global e Retornos de Equilíbrio (<span class="math inline">\(\Pi\)</span>)</h2>
-<p>Nesta etapa implementamos a arquitetura <strong>Purista do modelo Black-Litterman</strong> (ainda sem Capital Humano <span class="math inline">\(H_0\)</span> nem Passivo de Consumo <span class="math inline">\(L_0\)</span>) sobre a matriz de covariância anualizada <strong>mensal</strong> em <strong>USD Real (descontado do US CPI)</strong>, estimada na janela histórica de <code>2014-10</code> a <code>2026-10</code>.</p>
-<section id="por-que-o-black-litterman-existe-roteiro-desta-aula" class="level3" data-number="1.1">
-<h3 data-number="1.1" class="anchored" data-anchor-id="por-que-o-black-litterman-existe-roteiro-desta-aula"><span class="header-section-number">1.1</span> Por que o Black-Litterman existe? (Roteiro desta aula)</h3>
-<p>Na otimização clássica de Markowitz, pequenos erros ao estimar médias históricas de retorno geram carteiras extremas, concentradas e muito instáveis no tempo. O modelo de <strong>Black e Litterman (1992)</strong> resolve esse problema em duas ideias elegantes: parte do <strong>equilíbrio global de mercado (<span class="math inline">\(\Pi\)</span>)</strong> como ponto neutro (<em>prior</em>) e combina-o bayesianamente com as <strong>opiniões do comitê (<em>views</em>)</strong>, ponderando cada opinião pela nossa convicção real.</p>
-<ol type="1">
-<li><strong>Equilíbrio Global (<span class="math inline">\(\Pi\)</span>):</strong> inferir os retornos esperados implícitos no <em>Market Cap</em> mundial em USD Real.</li>
-<li><strong>Especificação das <em>Views</em> (<span class="math inline">\(P, Q, \Omega\)</span>):</strong> traduzir teses de <em>valuation</em> e carrego de 5–10 anos usando confianças intuitivas de Idzorek.</li>
-<li><strong>Atualização Bayesiana (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>):</strong> fundir mercado e <em>views</em>, propagando os ajustes pelas correlações entre ativos (<em>spillover</em>).</li>
-<li><strong>Carteiras Ótimas e Sensibilidades:</strong> comparar <em>long-only</em> vs. irrestrito e testar como os pesos reagem a mudanças em <span class="math inline">\(Q_2\)</span>, confiança <span class="math inline">\(c_2\)</span> e aversão ao risco <span class="math inline">\(\delta\)</span>.</li>
-</ol>
+<section id="introdução-e-universo-de-ativos" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="introdução-e-universo-de-ativos"><span class="header-section-number">1</span> Introdução e Universo de Ativos</h2>
+<p>Na otimização clássica de Markowitz, pequenos erros ao estimar médias históricas de retorno geram carteiras extremas, concentradas e muito instáveis no tempo. O modelo de <strong>Black e Litterman (1992)</strong> resolve esse problema combinando duas ideias simples: parte do <strong>equilíbrio global de mercado</strong> como ponto neutro e incorpora as <strong>visões do comitê (<em>views</em>)</strong> ponderadas pela nossa convicção real em cada tese.</p>
+<p>Este relatório constrói apenas o <strong>motor de mercado puro</strong> — isto é, define os retornos esperados, os riscos e as carteiras ótimas de referência para um investidor genérico, ainda sem renda profissional, contas a pagar ou reserva de emergência. A <strong>cereja do bolo</strong> virá na próxima etapa (<strong>Personal ALM</strong>, gestão integrada de ativos e passivos pessoais), onde acoplaremos esses resultados ao ciclo de vida real do investidor brasileiro.</p>
+<p>Para colocar todos os ativos sob a mesma régua, os retornos mensais (janela histórica de <strong><code>2014-10</code> a <code>2026-10</code></strong>) são convertidos para dólar americano e descontados da inflação dos Estados Unidos — base que chamaremos de <strong>USD Real</strong> (ou <strong><code>CPI+</code></strong>, isto é, retorno real acima do índice de preços ao consumidor americano):</p>
 <div class="cell">
-<div id="tbl-glossario-bl" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-universo-ativos" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-glossario-bl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 1: Dicionário rápido dos símbolos usados no modelo Black-Litterman Purista.
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-universo-ativos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 1: Universo dos 7 ativos analisados (todos convertidos para USD Real na janela 2014-10 a 2026-10).
 </figcaption>
-<div aria-describedby="tbl-glossario-bl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-universo-ativos-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 27%">
-<col style="width: 19%">
-<col style="width: 53%">
+<col style="width: 10%">
+<col style="width: 78%">
+<col style="width: 11%">
 </colgroup>
 <thead>
 <tr class="header">
-<th style="text-align: center;">Símbolo</th>
-<th style="text-align: left;">Nome</th>
-<th style="text-align: left;">Significado Econômico / Papel no Modelo</th>
+<th style="text-align: left;">Ativo</th>
+<th style="text-align: left;">O que representa</th>
+<th style="text-align: center;">Moeda original</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(\Sigma\)</span></td>
-<td style="text-align: left;">Matriz de covariância</td>
-<td style="text-align: left;">Volatilidades e correlações anualizadas dos 7 ativos em USD Real</td>
+<td style="text-align: left;">CDI</td>
+<td style="text-align: left;">Renda fixa pós-fixada soberana brasileira de curto prazo (referência de caixa local)</td>
+<td style="text-align: center;">BRL</td>
 </tr>
 <tr class="even">
-<td style="text-align: center;"><span class="math inline">\(w_m\)</span></td>
-<td style="text-align: left;">Pesos de mercado</td>
-<td style="text-align: left;">Participação de cada ativo no Market Cap global oficial em USD</td>
+<td style="text-align: left;">NTNB</td>
+<td style="text-align: left;">Títulos públicos brasileiros indexados à inflação — IMA-B até mai/2023 e cesta Tesouro IPCA+ 4–12 anos depois</td>
+<td style="text-align: center;">BRL</td>
 </tr>
 <tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(\delta\)</span></td>
-<td style="text-align: left;">Aversão ao risco</td>
-<td style="text-align: left;">Quanto retorno extra o mercado exige por unidade de variância</td>
+<td style="text-align: left;">Bolsa_BR</td>
+<td style="text-align: left;">Ações brasileiras (índice Ibovespa)</td>
+<td style="text-align: center;">BRL</td>
 </tr>
 <tr class="even">
-<td style="text-align: center;"><span class="math inline">\(\Pi\)</span></td>
-<td style="text-align: left;">Retornos de equilíbrio</td>
-<td style="text-align: left;">Retornos em excesso ao juro real USD que tornam w_m ótimo (delta * Sigma * w_m)</td>
+<td style="text-align: left;">SP500_ex_Mag7</td>
+<td style="text-align: left;">S&amp;P 500 excluindo as 7 gigantes de tecnologia (criado para eliminar sobreposição com Mag7)</td>
+<td style="text-align: center;">USD</td>
 </tr>
 <tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(\tau\)</span></td>
-<td style="text-align: left;">Escala de incerteza do prior</td>
-<td style="text-align: left;">Controla o quão confiante estamos no prior de equilíbrio (Sigma_0 = tau * Sigma)</td>
+<td style="text-align: left;">Mag7</td>
+<td style="text-align: left;">Cesta ponderada por valor de mercado de Apple, Microsoft, Alphabet, Amazon, Nvidia, Meta e Tesla</td>
+<td style="text-align: center;">USD</td>
 </tr>
 <tr class="even">
-<td style="text-align: center;"><span class="math inline">\(P\)</span></td>
-<td style="text-align: left;">Pick matrix</td>
-<td style="text-align: left;">Matriz k x n que aponta quais ativos entram em cada view (+1, -1 ou 0)</td>
+<td style="text-align: left;">US_Bonds</td>
+<td style="text-align: left;">Títulos soberanos americanos de médio/longo prazo (Treasuries de 7–10 anos, via ETF IEF)</td>
+<td style="text-align: center;">USD</td>
 </tr>
 <tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(Q\)</span></td>
-<td style="text-align: left;">Vetor de views</td>
-<td style="text-align: left;">Retorno ou spread esperado em excesso pelo comitê para cada view</td>
-</tr>
-<tr class="even">
-<td style="text-align: center;"><span class="math inline">\(c_k\)</span></td>
-<td style="text-align: left;">Confiança (Idzorek)</td>
-<td style="text-align: left;">Grau de convicção em cada view entre 0% e 100% (50% = He-Litterman)</td>
-</tr>
-<tr class="odd">
-<td style="text-align: center;"><span class="math inline">\(\Omega\)</span></td>
-<td style="text-align: left;">Incerteza das views</td>
-<td style="text-align: left;">Matriz diagonal k x k com a variância do erro em torno das views</td>
-</tr>
-<tr class="even">
-<td style="text-align: center;"><span class="math inline">\(\mu_{\text{BL}},\, \Sigma_{\text{BL}}\)</span></td>
-<td style="text-align: left;">Posterior Black-Litterman</td>
-<td style="text-align: left;">Vetor de retornos e covariância preditiva que alimentam o otimizador e o ALM</td>
+<td style="text-align: left;">Bitcoin</td>
+<td style="text-align: left;">Criptoativo global negociado 24/7 em dólar</td>
+<td style="text-align: center;">USD</td>
 </tr>
 </tbody>
 </table>
@@ -2459,34 +2440,37 @@ Tabela 1: Dicionário rápido dos símbolos usados no modelo Black-Litterman Pu
 </figure>
 </div>
 </div>
+<p><strong>Roteiro em 4 passos:</strong></p>
+<ol type="1">
+<li><strong>Equilíbrio global:</strong> inferir os retornos implícitos no valor de mercado mundial dos 7 ativos.</li>
+<li><strong>Visões do comitê:</strong> traduzir teses estruturais de 5–10 anos em retornos esperados e níveis de confiança.</li>
+<li><strong>Retornos ajustados:</strong> fundir o equilíbrio de mercado com as visões, propagando ajustes pelas correlações.</li>
+<li><strong>Carteiras ótimas e sensibilidades:</strong> comparar as alocações resultantes e testar como reagem às premissas.</li>
+</ol>
+<hr>
 </section>
-<section id="fundamentação-teórica-do-caminho-purista-em-usd-real" class="level3" data-number="1.2">
-<h3 data-number="1.2" class="anchored" data-anchor-id="fundamentação-teórica-do-caminho-purista-em-usd-real"><span class="header-section-number">1.2</span> Fundamentação Teórica do Caminho Purista em USD Real</h3>
-<p>Na formulação original de Black e Litterman (1992), o <em>prior</em> de equilíbrio deriva do CAPM global quando o universo de ativos é ponderado pelo seu <strong>valor de mercado (<em>Market Cap</em>)</strong> no numerário do investidor global representativo (<strong>USD</strong>):</p>
+<section id="equilíbrio-global-por-market-cap-pi" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="equilíbrio-global-por-market-cap-pi"><span class="header-section-number">2</span> Equilíbrio Global por <em>Market Cap</em> (<span class="math inline">\(\Pi\)</span>)</h2>
+<section id="por-que-o-caminho-purista-em-usd-real" class="level3" data-number="2.1">
+<h3 data-number="2.1" class="anchored" data-anchor-id="por-que-o-caminho-purista-em-usd-real"><span class="header-section-number">2.1</span> Por que o Caminho Purista em USD Real?</h3>
+<p>Na formulação original de Black e Litterman (1992), o ponto de partida (<em>prior</em> de equilíbrio) deriva do CAPM global quando os ativos são ponderados pelo seu <strong>valor de mercado (<em>Market Cap</em>)</strong> no numerário do investidor global representativo (<strong>USD</strong>):</p>
 <ul>
-<li><strong>Coerência entre <em>Market Cap</em> global e numerário (USD Real):</strong> Como a carteira de mercado <span class="math inline">\(w_m\)</span> é majoritariamente global (~97,6% em dólar/ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, <code>CDI</code> e <code>NTNB</code> carregam naturalmente a volatilidade do câmbio real BRL/USD (<code>14,9%</code> e <code>19,5%</code> a.a.) e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o <em>prior</em> gera <strong>prêmios positivos e economicamente coerentes</strong> para os 7 ativos, dispensando definições arbitrárias de pesos Brasil/Exterior no ponto de partida.</li>
-<li><strong>Separação limpa entre equilíbrio global e passivos pessoais (ALM):</strong> Nesta etapa, o modelo captura apenas os prêmios de risco globais e as <em>views</em> do investidor. Na etapa seguinte (<strong>ALM</strong>), ao acoplarmos o passivo de consumo em reais (<span class="math inline">\(L_0\)</span>) e o capital humano brasileiro (<span class="math inline">\(H_0\)</span>) no mesmo numerário em USD Real, o <em>home bias</em> brasileiro nascerá endogenamente do termo de <em>hedge</em> do passivo (<span class="math inline">\(+\frac{L_0}{W_{\text{fin}}}\beta_L\)</span>), comprando <code>NTNB</code> e <code>CDI</code> para imunizar o consumo no Brasil enquanto o superávit (<span class="math inline">\(S_0\)</span>) permanece investido segundo o equilíbrio global e as <em>views</em>.</li>
-</ul>
-<p><strong>Parâmetros Gerais</strong></p>
-<ul>
-<li><strong>Benchmark de equilíbrio:</strong> <strong>Market Cap Global em USD</strong>.</li>
-<li><strong>Taxa livre de risco real prospectiva em USD (<span class="math inline">\(r_f\)</span>):</strong> <strong>2.00% a.a.</strong> (T-Bill / TIPS real base, <code>CPI+</code>).</li>
-<li><strong>Aversão ao risco agregada (<span class="math inline">\(\delta\)</span>):</strong> <strong>2.5</strong>.</li>
-<li><strong>Escala de incerteza do <em>prior</em> (<span class="math inline">\(\tau\)</span>):</strong> <strong>0.05</strong> (<span class="math inline">\(\Sigma_0 = \tau \Sigma\)</span>).</li>
-<li><strong>Método principal de calibração de <span class="math inline">\(\Omega\)</span>:</strong> <strong>idzorek</strong> (comparado lado a lado com o método de <strong>He-Litterman</strong>).</li>
+<li><strong>Coerência entre <em>Market Cap</em> global e numerário (USD Real):</strong> como a carteira de mercado mundial é majoritariamente global (~97,6% em dólar e ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, <code>CDI</code> e <code>NTNB</code> carregam naturalmente a volatilidade do câmbio real BRL/USD e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o equilíbrio gera <strong>prêmios positivos e economicamente coerentes</strong> para os 7 ativos, sem escolhas arbitrárias de pesos Brasil/Exterior no ponto de partida.</li>
+<li><strong>Separação limpa entre mercado e vida pessoal:</strong> nesta etapa o modelo captura apenas prêmios de risco globais e opiniões de mercado. Na etapa seguinte (<strong>Personal ALM</strong>), ao incluir o consumo em reais e a renda local sob o mesmo numerário em dólar real, a alocação doméstica em renda fixa brasileira surgirá naturalmente da proteção do custo de vida — e não de uma distorção no ponto de partida.</li>
 </ul>
 </section>
-<section id="benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio" class="level3" data-number="1.3">
-<h3 data-number="1.3" class="anchored" data-anchor-id="benchmark-escolhido-market-cap-global-e-retornos-de-equilíbrio"><span class="header-section-number">1.3</span> Benchmark Escolhido (<em>Market Cap</em> Global) e Retornos de Equilíbrio</h3>
-<p>Os <strong>retornos de equilíbrio</strong> (<span class="math inline">\(\Pi\)</span>) são obtidos via engenharia reversa como o produto do parâmetro de aversão ao risco, da matriz de covariância anualizada e do vetor de pesos de capitalização de mercado (<span class="math inline">\(w_m\)</span>):</p>
+<section id="retornos-de-equilíbrio-implícitos" class="level3" data-number="2.2">
+<h3 data-number="2.2" class="anchored" data-anchor-id="retornos-de-equilíbrio-implícitos"><span class="header-section-number">2.2</span> Retornos de Equilíbrio Implícitos</h3>
+<p>Os <strong>retornos de equilíbrio</strong> (<span class="math inline">\(\Pi\)</span>) são obtidos via engenharia reversa como o produto da aversão ao risco do mercado, da matriz de covariância e dos pesos de capitalização de mercado:</p>
 <p><span class="math display">\[\Pi = \delta \, \Sigma \, w_m\]</span></p>
 <p>onde:</p>
 <ul>
-<li><span class="math inline">\(\delta\)</span> (2.5) é o coeficiente de aversão ao risco agregado do mercado;</li>
-<li><span class="math inline">\(\Sigma\)</span> é a matriz de covariância anualizada mensal em USD Real;</li>
-<li><span class="math inline">\(w_m\)</span> é o vetor de pesos de equilíbrio proporcional ao <strong>Market Cap oficial em USD</strong> de cada ativo.</li>
+<li><strong><span class="math inline">\(\delta\)</span> = 2,5</strong> é o coeficiente de aversão ao risco agregada do mercado (quanto retorno adicional o investidor médio exige por unidade de variância);</li>
+<li><strong><span class="math inline">\(\Sigma\)</span></strong> é a matriz de covariância anualizada estimada com retornos <strong>mensais</strong> em USD Real (frequência que elimina a assincronia de feriados entre B3, NYSE e Bitcoin 24/7);</li>
+<li><strong><span class="math inline">\(w_m\)</span></strong> é o vetor de pesos proporcional ao <strong>Market Cap oficial em USD</strong> de cada ativo.</li>
 </ul>
-<p>Economicamente, <span class="math inline">\(\Pi\)</span> representa exatamente o vetor de <strong>retornos esperados em excesso ao juro real americano (<span class="math inline">\(r_f\)</span>)</strong> que torna o portfólio de mercado <span class="math inline">\(w_m\)</span> eficiente em média–variância — ou seja, sem nenhuma <em>view</em>, um investidor irrestrito escolhe segurar exatamente <span class="math inline">\(w_m\)</span>. Somando <span class="math inline">\(r_f =\)</span> <strong>2.00% a.a.</strong>, obtemos os retornos reais totais em <strong><code>CPI+</code></strong>.</p>
+<p>Economicamente, <span class="math inline">\(\Pi\)</span> representa o vetor de <strong>retornos esperados em excesso ao juro real americano</strong> que torna a carteira de mercado <span class="math inline">\(w_m\)</span> ótima em média–variância — ou seja, sem nenhuma visão própria, um investidor irrestrito escolhe segurar exatamente <span class="math inline">\(w_m\)</span>. Adotando a taxa livre de risco real prospectiva em USD <strong><span class="math inline">\(r_f =\)</span> 2,00% a.a.</strong> (T-Bill / TIPS real base), obtemos os retornos reais totais em <strong><code>CPI+</code></strong> simplesmente somando <span class="math inline">\(r_f + \Pi\)</span>.</p>
+<p>Na tabela abaixo, a coluna <strong><code>Contrib. Risco</code></strong> mostra quanto da volatilidade total da carteira de mercado <span class="math inline">\(w_m\)</span> vem de cada ativo — levando em conta tanto o seu peso quanto as suas correlações com os demais.</p>
 <div class="cell">
 <div id="tbl-premissas-wm" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
@@ -2595,42 +2579,49 @@ Tabela 2: Benchmark global por Market Cap (w_m) e retornos de equilíbrio impl�
 <hr>
 </section>
 </section>
-<section id="views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl" class="level2" data-number="2">
-<h2 data-number="2" class="anchored" data-anchor-id="views-do-investidor-p-q-omega-e-posterior-mu_textbl-sigma_textbl"><span class="header-section-number">2</span> <em>Views</em> do Investidor (<span class="math inline">\(P, Q, \Omega\)</span>) e Posterior (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</h2>
-<section id="especificação-das-views-p-q-e-omega-sob-idzorek" class="level3" data-number="2.1">
-<h3 data-number="2.1" class="anchored" data-anchor-id="especificação-das-views-p-q-e-omega-sob-idzorek"><span class="header-section-number">2.1</span> Especificação das <em>Views</em> (<span class="math inline">\(P\)</span>, <span class="math inline">\(Q\)</span> e <span class="math inline">\(\Omega\)</span> sob Idzorek)</h3>
-<p>As visões subjetivas do investidor sobre os retornos esperados (em excesso ao juro real americano) são formalizadas pelo sistema linear estocástico:</p>
+<section id="views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl"><span class="header-section-number">3</span> <em>Views</em> do Comitê (<span class="math inline">\(P, Q, \Omega\)</span>) e Retornos Posteriores (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</h2>
+<section id="especificação-das-views-p-q-e-omega-sob-idzorek" class="level3" data-number="3.1">
+<h3 data-number="3.1" class="anchored" data-anchor-id="especificação-das-views-p-q-e-omega-sob-idzorek"><span class="header-section-number">3.1</span> Especificação das <em>Views</em> (<span class="math inline">\(P\)</span>, <span class="math inline">\(Q\)</span> e <span class="math inline">\(\Omega\)</span> sob Idzorek)</h3>
+<p>As visões subjetivas do comitê sobre os retornos esperados (em excesso ao juro real americano) são formalizadas pelo sistema linear estocástico:</p>
 <p><span class="math display">\[Q = P \mu + \epsilon, \qquad \epsilon \sim \mathcal{N}(0, \Omega)\]</span></p>
 <p>onde:</p>
 <ul>
-<li><strong><span class="math inline">\(P\)</span> (<em>Pick Matrix</em>, <span class="math inline">\(k \times n\)</span>):</strong> indica quais ativos participam de cada <em>view</em> <span class="math inline">\(k\)</span> (<code>+1</code> e <code>-1</code> para <em>views</em> relativas entre dois ativos; <code>1</code> para <em>views</em> absolutas em um único ativo).</li>
-<li><strong><span class="math inline">\(Q\)</span> (Vetor de <em>Views</em>, <span class="math inline">\(k \times 1\)</span>):</strong> especifica o retorno esperado ou diferencial de retorno associado a cada linha de <span class="math inline">\(P\)</span>.</li>
-<li><strong><span class="math inline">\(\Omega\)</span> (Matriz de Incerteza das <em>Views</em>, <span class="math inline">\(k \times k\)</span> diagonal):</strong> captura a variância do erro <span class="math inline">\(\epsilon_k\)</span> em torno de cada <em>view</em>. No método principal adotado aqui — <strong>Idzorek (2005)</strong> — cada <em>view</em> recebe uma <strong>confiança intuitiva <span class="math inline">\(c_k \in (0\%, 100\%)\)</span></strong>, convertida diretamente em variância pela fórmula fechada: <span class="math display">\[\Omega_{kk}^{\text{Idz}} = \frac{1 - c_k}{c_k} \cdot \tau \left(p_k \, \Sigma \, p_k^\top\right)\]</span> Assim, <span class="math inline">\(c_k \to 0\%\)</span> implica <span class="math inline">\(\Omega_{kk} \to \infty\)</span> (zero convicção, mantendo a carteira no equilíbrio), <span class="math inline">\(c_k \to 100\%\)</span> implica <span class="math inline">\(\Omega_{kk} \to 0\)</span> (certeza absoluta) e <span class="math inline">\(c_k = 50\%\)</span> reproduz exatamente o caso padrão de He-Litterman (<span class="math inline">\(\Omega_{kk}^{\text{HL}} = \tau \, p_k \Sigma p_k^\top\)</span>).</li>
+<li><strong><span class="math inline">\(\tau\)</span> = 0,05</strong> é o escalar de incerteza sobre o ponto de partida de equilíbrio (quanto menor <span class="math inline">\(\tau\)</span>, maior o peso da covariância <span class="math inline">\(\Sigma_0 = \tau\Sigma\)</span> em favor do equilíbrio);</li>
+<li><strong><span class="math inline">\(P\)</span> (<em>Pick Matrix</em>, <span class="math inline">\(k \times n\)</span>):</strong> indica quais ativos participam de cada <em>view</em> <span class="math inline">\(k\)</span> (<code>+1</code> e <code>-1</code> para <em>views</em> relativas entre dois ativos; <code>1</code> para <em>views</em> absolutas em um único ativo);</li>
+<li><strong><span class="math inline">\(Q\)</span> (Vetor de <em>Views</em>, <span class="math inline">\(k \times 1\)</span>):</strong> especifica o retorno esperado ou diferencial de retorno associado a cada linha de <span class="math inline">\(P\)</span>;</li>
+<li><strong><span class="math inline">\(\Omega\)</span> (Matriz de Incerteza das <em>Views</em>, <span class="math inline">\(k \times k\)</span> diagonal):</strong> captura a variância do erro <span class="math inline">\(\epsilon_k\)</span> em torno de cada <em>view</em>.</li>
 </ul>
+<p>Existem duas formas clássicas de calibrar <span class="math inline">\(\Omega\)</span>: no método tradicional de <strong>He-Litterman</strong>, todas as <em>views</em> recebem a mesma incerteza proporcional à variância do portfólio da <em>view</em> (<span class="math inline">\(\Omega_{kk}^{\text{HL}} = \tau \, p_k \Sigma p_k^\top\)</span>). No método principal adotado aqui — <strong>Idzorek (2005)</strong> — cada <em>view</em> recebe uma <strong>confiança intuitiva <span class="math inline">\(c_k \in (0\%, 100\%)\)</span></strong>, convertida diretamente em variância pela fórmula fechada:</p>
+<p><span class="math display">\[\Omega_{kk}^{\text{Idz}} = \frac{1 - c_k}{c_k} \cdot \tau \left(p_k \, \Sigma \, p_k^\top\right)\]</span></p>
+<p>Assim, <span class="math inline">\(c_k \to 0\%\)</span> implica <span class="math inline">\(\Omega_{kk} \to \infty\)</span> (zero convicção, mantendo a carteira no equilíbrio), <span class="math inline">\(c_k \to 100\%\)</span> implica <span class="math inline">\(\Omega_{kk} \to 0\)</span> (certeza absoluta) e <span class="math inline">\(c_k = 50\%\)</span> reproduz exatamente o caso padrão de He-Litterman.</p>
 <p><strong>Filosofia de calibração das <em>views</em> (horizonte estrutural de 5–10 anos):</strong> em um comitê institucional de <em>Wealth Management</em> brasileiro, as <em>views</em> (<span class="math inline">\(Q\)</span>) são ancoradas em <em>building blocks</em> objetivos de <em>valuation</em> e carrego de longo prazo — juro real travado na curva, <em>earnings yield</em> da bolsa local e <em>yield</em> real dos <em>Treasuries</em> — evitando reagir ao ruído macroeconômico ou fiscal de três meses e reduzindo <em>turnover</em> espúrio da carteira. Nesse desenho, a confiança <span class="math inline">\(c_k\)</span> de Idzorek reflete onde o investidor brasileiro possui vantagem analítica real: maior convicção nos ativos domésticos (<code>NTNB</code> e <code>Bolsa_BR</code>), cujos múltiplos, estrutura de dívida e prêmio de risco são acompanhados de perto; humildade intelectual (menor <span class="math inline">\(c_k\)</span>) nos mercados globais altamente eficientes (<code>Mag7 vs. SP500_ex_Mag7</code> e <code>US_Bonds</code>); e neutralidade total em <code>Bitcoin</code>, pela ausência de fluxos de caixa ancoráveis em <em>valuation</em>.</p>
-<p><strong>Elegância crucial das <em>views</em> locais sem aposta cambial:</strong> Mesmo rodando o motor em USD Real, a premissa de carrego travado da NTN-B em <code>IPCA + 7,0% a 7,5%</code> frente a um CDI real médio de ciclo em torno de <code>IPCA + 5,25% a 5,5%</code> entra como <em>view</em> relativa <strong><code>NTNB - CDI</code> = +1,75% a.a.</strong> (confiança <strong>80%</strong>). Como ambos carregam exatamente o mesmo fator cambial BRL/USD, o câmbio cancela identicamente (<span class="math inline">\(R_{\text{NTNB}}^{\text{USD}} - R_{\text{CDI}}^{\text{USD}} \equiv R_{\text{NTNB}}^{\text{BRL}} - R_{\text{CDI}}^{\text{BRL}}\)</span>) — e a variância <span class="math inline">\(p_k \Sigma p_k^\top\)</span> enxerga apenas a volatilidade doméstica de <em>duration</em> (<strong>6.8% a.a.</strong>), com zero ruído de câmbio! O mesmo vale para <strong><code>Bolsa_BR - CDI</code></strong> (<strong>+7,00% a.a.</strong>, <strong>55%</strong> de confiança), <strong><code>Mag7 - SP500_ex_Mag7</code></strong> (<strong>+0,50% a.a.</strong>, <strong>30%</strong>) e <strong><code>US_Bonds</code></strong> (<strong>+1,00% a.a.</strong>, <strong>35%</strong>). O <code>Bitcoin</code> é mantido intencionalmente <strong>sem <em>view</em></strong> (neutro no equilíbrio).</p>
+<p><strong>Elegância crucial das <em>views</em> locais sem aposta cambial:</strong> mesmo rodando o modelo em USD Real, a premissa de carrego travado da NTN-B em <code>IPCA + 7,0% a 7,5%</code> frente a um CDI real médio de ciclo em torno de <code>IPCA + 5,25% a 5,5%</code> entra como <em>view</em> relativa <strong><code>NTNB - CDI</code> = +1,75% a.a.</strong> (confiança <strong>80%</strong>). Como ambos carregam exatamente o mesmo fator cambial BRL/USD, o câmbio cancela identicamente (<span class="math inline">\(R_{\text{NTNB}}^{\text{USD}} - R_{\text{CDI}}^{\text{USD}} \equiv R_{\text{NTNB}}^{\text{BRL}} - R_{\text{CDI}}^{\text{BRL}}\)</span>) — e a variância <span class="math inline">\(p_k \Sigma p_k^\top\)</span> enxerga apenas a volatilidade doméstica de <em>duration</em> (<strong>6,8% a.a.</strong>), com zero ruído de câmbio! O mesmo vale para <strong><code>Bolsa_BR - CDI</code></strong> (<strong>+7,00% a.a.</strong>, <strong>55%</strong> de confiança), <strong><code>Mag7 - SP500_ex_Mag7</code></strong> (<strong>+0,50% a.a.</strong>, <strong>30%</strong>) e <strong><code>US_Bonds</code></strong> (<strong>+1,00% a.a.</strong>, <strong>35%</strong>). O <code>Bitcoin</code> é mantido intencionalmente <strong>sem <em>view</em></strong> (neutro no equilíbrio).</p>
+<p>As duas tabelas abaixo numeram as <em>views</em> de <strong>1 a 4</strong> (por exemplo, a <strong>View 2</strong> corresponde a <code>Mag7_vs_SP493</code>, analisada mais adiante nas sensibilidades de <span class="math inline">\(Q_2\)</span> e <span class="math inline">\(c_2\)</span>):</p>
 <div class="cell">
 <div id="tbl-pick-matrix" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pick-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos esperados Q.
+Tabela 3: Pick matrix P (linhas = views numeradas de 1 a 4, colunas = ativos) e vetor de retornos esperados Q.
 </figcaption>
 <div aria-describedby="tbl-pick-matrix-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="cell caption-top table table-sm table-striped small">
 <colgroup>
-<col style="width: 22%">
+<col style="width: 4%">
+<col style="width: 21%">
 <col style="width: 4%">
 <col style="width: 5%">
 <col style="width: 10%">
-<col style="width: 16%">
+<col style="width: 15%">
 <col style="width: 5%">
 <col style="width: 10%">
-<col style="width: 9%">
-<col style="width: 14%">
+<col style="width: 8%">
+<col style="width: 13%">
 </colgroup>
 <thead>
 <tr class="header">
+<th style="text-align: center;">Nº</th>
 <th style="text-align: left;">View</th>
 <th style="text-align: right;">CDI</th>
 <th style="text-align: right;">NTNB</th>
@@ -2644,6 +2635,7 @@ Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos 
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: center;">1</td>
 <td style="text-align: left;">NTNB_vs_CDI</td>
 <td style="text-align: right;">-1</td>
 <td style="text-align: right;">1</td>
@@ -2655,6 +2647,7 @@ Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos 
 <td style="text-align: right;">1.75%</td>
 </tr>
 <tr class="even">
+<td style="text-align: center;">2</td>
 <td style="text-align: left;">Mag7_vs_SP493</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
@@ -2666,6 +2659,7 @@ Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos 
 <td style="text-align: right;">0.50%</td>
 </tr>
 <tr class="odd">
+<td style="text-align: center;">3</td>
 <td style="text-align: left;">Bolsa_BR_vs_CDI</td>
 <td style="text-align: right;">-1</td>
 <td style="text-align: right;">0</td>
@@ -2677,6 +2671,7 @@ Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos 
 <td style="text-align: right;">7.00%</td>
 </tr>
 <tr class="even">
+<td style="text-align: center;">4</td>
 <td style="text-align: left;">US_Bonds_juros_eua</td>
 <td style="text-align: right;">0</td>
 <td style="text-align: right;">0</td>
@@ -2698,22 +2693,24 @@ Tabela 3: Pick matrix P (linhas = views, colunas = ativos) e vetor de retornos 
 <div id="tbl-views" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-views-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω.
+Tabela 4: Resumo econômico das 4 views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω.
 </figcaption>
 <div aria-describedby="tbl-views-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="cell caption-top table table-sm table-striped small">
 <colgroup>
+<col style="width: 1%">
 <col style="width: 7%">
-<col style="width: 63%">
+<col style="width: 62%">
 <col style="width: 6%">
 <col style="width: 4%">
 <col style="width: 6%">
-<col style="width: 5%">
-<col style="width: 7%">
+<col style="width: 4%">
+<col style="width: 6%">
 </colgroup>
 <thead>
 <tr class="header">
+<th style="text-align: center;">Nº</th>
 <th style="text-align: left;">View</th>
 <th style="text-align: left;">Descrição</th>
 <th style="text-align: right;">Equilíbrio (P Π)</th>
@@ -2725,6 +2722,7 @@ Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desv
 </thead>
 <tbody>
 <tr class="odd">
+<td style="text-align: center;">1</td>
 <td style="text-align: left;">NTNB_vs_CDI</td>
 <td style="text-align: left;">Carrego travado da NTN-B (IPCA + 7,0% a 7,5%) vs. CDI real medio de ciclo (~IPCA + 5,25% a 5,5%): +1,75% a.a., livre de cambio</td>
 <td style="text-align: right;">0.46%</td>
@@ -2734,6 +2732,7 @@ Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desv
 <td style="text-align: right;">1.52%</td>
 </tr>
 <tr class="even">
+<td style="text-align: center;">2</td>
 <td style="text-align: left;">Mag7_vs_SP493</td>
 <td style="text-align: left;">Mag7 supera S&amp;P 500 ex-Mag7 em apenas +0,50% a.a. (abaixo do equilibrio +1,86%): crescimento de IA ja precificado em multiplos esticados, baixa conviccao global</td>
 <td style="text-align: right;">1.86%</td>
@@ -2743,6 +2742,7 @@ Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desv
 <td style="text-align: right;">3.94%</td>
 </tr>
 <tr class="odd">
+<td style="text-align: center;">3</td>
 <td style="text-align: left;">Bolsa_BR_vs_CDI</td>
 <td style="text-align: left;">Premio estrutural da bolsa brasileira sobre CDI (+7,00% a.a., horizonte 5-10a): valuation comprimido (~7-8x P/L, E/P ~12-13% real) e vantagem informacional local</td>
 <td style="text-align: right;">2.57%</td>
@@ -2752,6 +2752,7 @@ Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desv
 <td style="text-align: right;">4.73%</td>
 </tr>
 <tr class="even">
+<td style="text-align: center;">4</td>
 <td style="text-align: left;">US_Bonds_juros_eua</td>
 <td style="text-align: left;">Juro real longo nos EUA elevado (TIPS 10a ~2,5%-2,9%) sustenta premio de +1,00% sobre juro real curto USD (~CPI + 3,0%), moderado por risco fiscal americano</td>
 <td style="text-align: right;">0.59%</td>
@@ -2768,8 +2769,8 @@ Tabela 4: Resumo econômico das views, referência de equilíbrio (P Π) e desv
 </div>
 </div>
 </section>
-<section id="comparação-equilíbrio-pi-vs.-posterior-mu_textbl" class="level3" data-number="2.2">
-<h3 data-number="2.2" class="anchored" data-anchor-id="comparação-equilíbrio-pi-vs.-posterior-mu_textbl"><span class="header-section-number">2.2</span> Comparação: Equilíbrio (<span class="math inline">\(\Pi\)</span>) vs. Posterior (<span class="math inline">\(\mu_{\text{BL}}\)</span>)</h3>
+<section id="comparação-equilíbrio-pi-vs.-posterior-mu_textbl" class="level3" data-number="3.2">
+<h3 data-number="3.2" class="anchored" data-anchor-id="comparação-equilíbrio-pi-vs.-posterior-mu_textbl"><span class="header-section-number">3.2</span> Comparação: Equilíbrio (<span class="math inline">\(\Pi\)</span>) vs. Posterior (<span class="math inline">\(\mu_{\text{BL}}\)</span>)</h3>
 <p>Pelo teorema de Bayes sob normalidade conjugada, combinamos o <em>prior</em> de equilíbrio <span class="math inline">\(\mu \sim \mathcal{N}(\Pi, \tau\Sigma)\)</span> com a verossimilhança das <em>views</em> <span class="math inline">\(Q \mid \mu \sim \mathcal{N}(P\mu, \Omega)\)</span>, obtendo o vetor posterior <span class="math inline">\(\mu_{\text{BL}}\)</span> e a covariância preditiva <span class="math inline">\(\Sigma_{\text{BL}}\)</span>:</p>
 <p><span class="math display">\[\mu_{\text{BL}} = \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1} \left[ (\tau \Sigma)^{-1}\Pi + P^\top \Omega^{-1} Q \right]\]</span> <span class="math display">\[\Sigma_{\text{BL}} = \Sigma + \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P \right]^{-1}\]</span></p>
 <p><strong>Leitura intuitiva:</strong> o retorno posterior <span class="math inline">\(\mu_{\text{BL}}\)</span> funciona como uma <strong>média ponderada pela precisão</strong> entre o equilíbrio global de mercado (<span class="math inline">\(\Pi\)</span>, com precisão <span class="math inline">\((\tau\Sigma)^{-1}\)</span>) e as opiniões do comitê (<span class="math inline">\(Q\)</span>, com precisão <span class="math inline">\(P^\top \Omega^{-1} P\)</span>). Quanto maior a convicção em uma <em>view</em> (menor <span class="math inline">\(\Omega\)</span>), mais o retorno se desloca na direção dela — propagando automaticamente o ajuste para ativos correlacionados através de <span class="math inline">\(\Sigma\)</span> (efeito <em>spillover</em>).</p>
@@ -2905,7 +2906,7 @@ Tabela 5: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso
 </figure>
 </div>
 </div>
-<p><em>(Nota de leitura: a coluna <code>Equiv. IPCA+ (ref.)</code> apenas traduz o diferencial <span class="math inline">\(\mu_{\text{BL}}(i) - \mu_{\text{BL}}(\text{CDI})\)</span> somando-o ao CDI real prospectivo de 5.5%, sem alterar o cálculo do modelo.)</em></p>
+<p><em>(Nota de leitura: a coluna <code>Equiv. IPCA+ (ref.)</code> apenas traduz o diferencial <span class="math inline">\(\mu_{\text{BL}}(i) - \mu_{\text{BL}}(\text{CDI})\)</span> somando-o ao CDI real prospectivo de 5,5%, sem alterar o cálculo do modelo.)</em></p>
 <p><strong>O que observar nesta tabela em sala:</strong></p>
 <ul>
 <li><strong>Efeito <em>spillover</em> das correlações:</strong> mesmo sem nenhuma <em>view</em> direta sobre <code>Bitcoin</code>, seu retorno posterior em excesso sobe de <strong>8,78%</strong> para <strong>10,29%</strong> pela correlação com os demais ativos de risco — e <code>CDI</code> sobe de <strong>1,32%</strong> para <strong>3,04%</strong>.</li>
@@ -2914,14 +2915,14 @@ Tabela 5: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso
 <hr>
 </section>
 </section>
-<section id="carteiras-ótimas-de-referência-sem-alm" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="carteiras-ótimas-de-referência-sem-alm"><span class="header-section-number">3</span> Carteiras Ótimas de Referência (Sem ALM)</h2>
-<p>A partir dos retornos posteriores <span class="math inline">\(\mu_{\text{BL}}\)</span> e da covariância preditiva <span class="math inline">\(\Sigma_{\text{BL}}\)</span>, resolvemos o problema clássico de utilidade média–variância para a aversão ao risco <span class="math inline">\(\delta = 2.5\)</span>:</p>
+<section id="carteiras-ótimas-de-referência-sem-passivos-pessoais" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="carteiras-ótimas-de-referência-sem-passivos-pessoais"><span class="header-section-number">4</span> Carteiras Ótimas de Referência (Sem Passivos Pessoais)</h2>
+<p>A partir dos retornos posteriores <span class="math inline">\(\mu_{\text{BL}}\)</span> e da covariância preditiva <span class="math inline">\(\Sigma_{\text{BL}}\)</span>, resolvemos o problema clássico de utilidade média–variância para a aversão ao risco <span class="math inline">\(\delta = 2,5\)</span>:</p>
 <p><span class="math display">\[\max_{w} \ \mu_{\text{BL}}^\top w - \frac{\delta}{2} w^\top \Sigma_{\text{BL}} w \quad \Longleftrightarrow \quad \min_{w} \ \frac{1}{2} w^\top (\delta \Sigma_{\text{BL}}) w - \mu_{\text{BL}}^\top w\]</span></p>
 <p>sujeito à restrição orçamentária <span class="math inline">\(\mathbf{1}^\top w = 1\)</span> (e, no caso <em>long-only</em>, às desigualdades <span class="math inline">\(w_i \ge 0\)</span> para todo <span class="math inline">\(i\)</span>).</p>
 <ul>
-<li><strong>Solução Analítica Irrestrita (<code>BL_Irrestrito</code>):</strong> quando não impomos <span class="math inline">\(w_i \ge 0\)</span>, o problema tem solução fechada via multiplicador de Lagrange (<span class="math inline">\(\lambda = \frac{\mathbf{1}^\top \Sigma_{\text{BL}}^{-1}\mu_{\text{BL}} - \delta}{\mathbf{1}^\top \Sigma_{\text{BL}}^{-1}\mathbf{1}}\)</span>), dada por <span class="math inline">\(w^* = \frac{1}{\delta}\Sigma_{\text{BL}}^{-1}(\mu_{\text{BL}} - \lambda\mathbf{1})\)</span>. Como aplicamos a <em>view</em> relativa forte <strong><code>NTNB - CDI</code> = +1,75%</strong> (e ambos são altamente correlacionados em USD, <code>0,96</code>), somada ao prêmio estrutural de <strong><code>Bolsa_BR - CDI</code> = +7,00%</strong>, a solução irrestrita opera alavancada comprando <code>NTNB</code> e <code>Bolsa_BR</code> e financiando com venda de <code>CDI</code>.</li>
-<li><strong>Programação Quadrática (<code>BL_LongOnly</code>):</strong> impõe a restrição realista <em>long-only</em> (<span class="math inline">\(w_i \ge 0\)</span>, sem vendas a descoberto) sob exatamente a mesma função de utilidade em <span class="math inline">\(\delta\)</span>. Maximizar utilidade via <span class="math inline">\(\delta\)</span> cria a ponte direta para a decomposição fechada do superávit na Etapa 3 (ALM).</li>
+<li><strong>Solução Analítica Irrestrita (<code>BL_Irrestrito</code>):</strong> quando não impomos <span class="math inline">\(w_i \ge 0\)</span>, o problema tem solução fechada via multiplicador de Lagrange (<span class="math inline">\(\lambda = \frac{\mathbf{1}^\top \Sigma_{\text{BL}}^{-1}\mu_{\text{BL}} - \delta}{\mathbf{1}^\top \Sigma_{\text{BL}}^{-1}\mathbf{1}}\)</span>), dada por <span class="math inline">\(w^* = \frac{1}{\delta}\Sigma_{\text{BL}}^{-1}(\mu_{\text{BL}} - \lambda\mathbf{1})\)</span>. Como aplicamos a <em>view</em> relativa forte <strong><code>NTNB - CDI</code> = +1,75%</strong> — e ambos são altamente correlacionados em USD (<code>0,96</code>), por compartilharem o mesmo câmbio BRL/USD — somada ao prêmio estrutural de <strong><code>Bolsa_BR - CDI</code> = +7,00%</strong>, a solução irrestrita opera alavancada comprando <code>NTNB</code> e <code>Bolsa_BR</code> e financiando com venda de <code>CDI</code>.</li>
+<li><strong>Programação Quadrática (<code>BL_LongOnly</code>):</strong> impõe a restrição realista <em>long-only</em> (<span class="math inline">\(w_i \ge 0\)</span>, sem vendas a descoberto) sob exatamente a mesma função de utilidade em <span class="math inline">\(\delta\)</span>.</li>
 </ul>
 <p>Comparamos abaixo as 4 carteiras (usando <strong>idzorek</strong> como calibração principal):</p>
 <ol type="1">
@@ -3085,13 +3086,13 @@ Tabela 6: Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo
 </figure>
 </div>
 </div>
-<p>Observe o resultado conceitualmente cristalino: antes de inserir o passivo de consumo em reais (ALM), a carteira <code>BL_LongOnly</code> mantém cerca de <strong>78.1%</strong> no bloco internacional/global e aloca a parcela local em <strong><code>Bolsa_BR</code> (15.8%)</strong> e <strong><code>NTNB</code> (6.1%)</strong> — estritamente pelo prêmio de <em>valuation</em> e carrego expressos nas <em>views</em> (<code>Bolsa_BR - CDI</code> = +7,00% e <code>NTNB - CDI</code> = +1,75%). Na Etapa 3, o ALM adicionará a proteção do consumo em BRL como um segundo vetor aditivo e transparente.</p>
+<p>Observe o resultado conceitualmente cristalino: antes de considerarmos qualquer passivo pessoal em reais, a carteira <code>BL_LongOnly</code> mantém cerca de <strong>78,1%</strong> no bloco internacional/global e aloca a parcela local em <strong><code>Bolsa_BR</code> (15,8%)</strong> e <strong><code>NTNB</code> (6,1%)</strong> — estritamente pelo prêmio de <em>valuation</em> e carrego expressos nas <em>views</em> (<code>Bolsa_BR - CDI</code> = +7,00% e <code>NTNB - CDI</code> = +1,75%).</p>
 <hr>
 </section>
-<section id="análises-de-sensibilidade-testes-didáticos" class="level2" data-number="4">
-<h2 data-number="4" class="anchored" data-anchor-id="análises-de-sensibilidade-testes-didáticos"><span class="header-section-number">4</span> Análises de Sensibilidade (Testes Didáticos)</h2>
-<section id="sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7" class="level3" data-number="4.1">
-<h3 data-number="4.1" class="anchored" data-anchor-id="sensibilidade-à-view-relativa-q_2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">4.1</span> Sensibilidade à <em>View</em> Relativa <span class="math inline">\(Q_2\)</span> (<code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</h3>
+<section id="análises-de-sensibilidade-testes-didáticos" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="análises-de-sensibilidade-testes-didáticos"><span class="header-section-number">5</span> Análises de Sensibilidade (Testes Didáticos)</h2>
+<section id="sensibilidade-à-view-2-q_2-mag7-vs.-sp500_ex_mag7" class="level3" data-number="5.1">
+<h3 data-number="5.1" class="anchored" data-anchor-id="sensibilidade-à-view-2-q_2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">5.1</span> Sensibilidade à <em>View</em> 2 (<span class="math inline">\(Q_2\)</span>: <code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</h3>
 <p>Variamos <span class="math inline">\(Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]\)</span> de <code>-4%</code> a <code>+6%</code> a.a. mantendo as demais <em>views</em> constantes, observando a migração contínua de retorno posterior e peso <em>long-only</em> entre os dois blocos americanos (os pontos <code>X</code> mostram o equilíbrio <span class="math inline">\(\Pi\)</span> / <span class="math inline">\(w_m\)</span> sem <em>views</em>). Repare que a nossa <em>view</em> conservadora (<strong>+0,50%</strong>) fica à esquerda do ponto <code>X</code> de equilíbrio (<strong>+1,86%</strong>), sinalizando que partimos de uma postura ligeiramente mais cautelosa em <code>Mag7</code> do que o mercado global.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -3108,8 +3109,8 @@ Figura 3
 </div>
 </div>
 </section>
-<section id="sensibilidade-à-confiança-incerteza-c_2-na-view-mag7-vs.-sp500_ex_mag7" class="level3" data-number="4.2">
-<h3 data-number="4.2" class="anchored" data-anchor-id="sensibilidade-à-confiança-incerteza-c_2-na-view-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">4.2</span> Sensibilidade à Confiança / Incerteza (<span class="math inline">\(c_2\)</span>) na <em>View</em> <code>Mag7</code> vs. <code>SP500_ex_Mag7</code></h3>
+<section id="sensibilidade-à-confiança-c_2-na-view-2-mag7-vs.-sp500_ex_mag7" class="level3" data-number="5.2">
+<h3 data-number="5.2" class="anchored" data-anchor-id="sensibilidade-à-confiança-c_2-na-view-2-mag7-vs.-sp500_ex_mag7"><span class="header-section-number">5.2</span> Sensibilidade à Confiança (<span class="math inline">\(c_2\)</span>) na <em>View</em> 2 (<code>Mag7</code> vs. <code>SP500_ex_Mag7</code>)</h3>
 <p>Mantendo o <em>spread</em> esperado fixo em <span class="math inline">\(Q_2 =\)</span> <strong>+0,50% a.a.</strong> (e todas as demais <em>views</em> constantes), variamos a confiança de Idzorek <span class="math inline">\(c_2\)</span> de <strong>0%</strong> (incerteza máxima, <span class="math inline">\(\sigma(\Omega_2) \to \infty\)</span>, mantendo a dupla próxima ao equilíbrio) até <strong>99%</strong> (certeza quase absoluta, <span class="math inline">\(\sigma(\Omega_2) \to 0\)</span>, levando o diferencial posterior exatamente para <strong>+0,50%</strong>). Como <span class="math inline">\(Q_2\)</span> está <strong>abaixo</strong> do diferencial implícito de equilíbrio (<strong>+1,86% a.a.</strong>), elevar <span class="math inline">\(c_2\)</span> desloca gradualmente retorno posterior e peso de <code>Mag7</code> para <code>SP500_ex_Mag7</code>.</p>
 <div class="cell">
 <div class="cell-output-display">
@@ -3126,11 +3127,11 @@ Figura 4
 </div>
 </div>
 </section>
-<section id="sensibilidade-à-aversão-ao-risco-delta" class="level3" data-number="4.3">
-<h3 data-number="4.3" class="anchored" data-anchor-id="sensibilidade-à-aversão-ao-risco-delta"><span class="header-section-number">4.3</span> Sensibilidade à Aversão ao Risco (<span class="math inline">\(\delta\)</span>)</h3>
+<section id="sensibilidade-à-aversão-ao-risco-delta" class="level3" data-number="5.3">
+<h3 data-number="5.3" class="anchored" data-anchor-id="sensibilidade-à-aversão-ao-risco-delta"><span class="header-section-number">5.3</span> Sensibilidade à Aversão ao Risco (<span class="math inline">\(\delta\)</span>)</h3>
 <ul>
-<li><strong>Painel A (Preferência do investidor <span class="math inline">\(\delta_{\text{inv}}\)</span>):</strong> Mantendo <span class="math inline">\(\Pi\)</span> e <span class="math inline">\(\mu_{\text{BL}}\)</span> fixos no equilíbrio (<span class="math inline">\(\delta_{\text{mkt}} = 2.5\)</span>), maior <span class="math inline">\(\delta_{\text{inv}}\)</span> reduz alocação em renda variável e <code>Bitcoin</code> em favor de <code>US_Bonds</code> e <code>NTNB</code>. <em>(Guarde este painel em mente: na Etapa 3 — ALM — a idade, o salário e o passivo farão exatamente o papel de alterar a aversão ao risco efetiva <span class="math inline">\(\delta_{\text{ef}}\)</span>!)</em></li>
-<li><strong>Painel B (Escala de equilíbrio <span class="math inline">\(\delta_{\text{mkt}}\)</span>):</strong> Recalculando <span class="math inline">\(\Pi = \delta \Sigma w_m\)</span>, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a <span class="math inline">\(\delta\)</span>.</li>
+<li><strong>Painel A (Preferência do investidor <span class="math inline">\(\delta_{\text{inv}}\)</span>):</strong> mantendo <span class="math inline">\(\Pi\)</span> e <span class="math inline">\(\mu_{\text{BL}}\)</span> fixos no equilíbrio (<span class="math inline">\(\delta_{\text{mkt}} = 2,5\)</span>), maior <span class="math inline">\(\delta_{\text{inv}}\)</span> reduz alocação em renda variável e <code>Bitcoin</code> em favor de <code>US_Bonds</code> e <code>NTNB</code>. <em>(Guarde este painel em mente: na próxima etapa de Personal ALM, idade, renda e consumo atuarão na prática como se deslocassem a aversão ao risco efetiva do investidor ao longo dessa curva.)</em></li>
+<li><strong>Painel B (Escala de equilíbrio <span class="math inline">\(\delta_{\text{mkt}}\)</span>):</strong> recalculando <span class="math inline">\(\Pi = \delta \Sigma w_m\)</span>, retornos de equilíbrio e posteriores de ativos mais voláteis crescem proporcionalmente a <span class="math inline">\(\delta\)</span>.</li>
 </ul>
 <div class="cell">
 <div class="cell-output-display">
@@ -3149,14 +3150,96 @@ Figura 5
 <hr>
 </section>
 </section>
-<section id="ponte-para-a-etapa-3-alm" class="level2" data-number="5">
-<h2 data-number="5" class="anchored" data-anchor-id="ponte-para-a-etapa-3-alm"><span class="header-section-number">5</span> Ponte para a Etapa 3 (ALM)</h2>
-<p>Concluída a etapa de equilíbrio global e <em>views</em>, levamos exatamente três insumos econômicos para a <strong>Etapa 3 (Personal ALM)</strong>, onde entram o consumo futuro, a carreira e a reserva de emergência:</p>
-<ul>
-<li><strong>Vetor posterior <span class="math inline">\(\mu_{\text{BL}}\)</span></strong> em excesso ao juro real americano (<code>CPI+</code>).</li>
-<li><strong>Covariância preditiva <span class="math inline">\(\Sigma_{\text{BL}}\)</span></strong> anualizada em USD Real (base também para medir o risco do consumo e do capital humano na mesma moeda).</li>
-<li><strong>Carteira tangente <span class="math inline">\(w_{\text{tan}}^{\text{BL}}\)</span></strong> (que entra diretamente como o 1º vetor — <em>Superávit BL</em> — da decomposição analítica do balanço pessoal, antes de somarmos <span class="math inline">\(+L_0\beta_L\)</span>, <span class="math inline">\(-H_0\beta_H\)</span> e <span class="math inline">\(-E_0 e_{\text{CDI}}\)</span>).</li>
-</ul>
+<section id="ponte-para-o-personal-alm-e-glossário-de-consulta" class="level2" data-number="6">
+<h2 data-number="6" class="anchored" data-anchor-id="ponte-para-o-personal-alm-e-glossário-de-consulta"><span class="header-section-number">6</span> Ponte para o Personal ALM e Glossário de Consulta</h2>
+<p>Com esta etapa concluímos o <strong>motor de mercado puro</strong>: temos os retornos esperados ajustados (<span class="math inline">\(\mu_{\text{BL}}\)</span>), a matriz de risco preditiva (<span class="math inline">\(\Sigma_{\text{BL}}\)</span>) e a carteira ótima de referência em USD Real. A <strong>cereja do bolo</strong> será a próxima etapa (<strong>Personal ALM</strong>), onde esses mesmos insumos serão combinados com o consumo futuro em reais, a renda profissional e a reserva de liquidez de cada pessoa — mostrando como perfis em fases distintas da vida chegam a carteiras completamente diferentes mesmo compartilhando exatamente as mesmas visões de mercado.</p>
+<section id="glossário-de-símbolos-consulta-rápida" class="level3" data-number="6.1">
+<h3 data-number="6.1" class="anchored" data-anchor-id="glossário-de-símbolos-consulta-rápida"><span class="header-section-number">6.1</span> Glossário de Símbolos (Consulta Rápida)</h3>
+<div class="cell">
+<div id="tbl-glossario-bl" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-glossario-bl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 7: Glossário de consulta rápida dos símbolos usados neste relatório.
+</figcaption>
+<div aria-describedby="tbl-glossario-bl-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell-output-display">
+<table class="cell caption-top table table-sm table-striped small">
+<colgroup>
+<col style="width: 27%">
+<col style="width: 19%">
+<col style="width: 53%">
+</colgroup>
+<thead>
+<tr class="header">
+<th style="text-align: center;">Símbolo</th>
+<th style="text-align: left;">Nome</th>
+<th style="text-align: left;">Significado Econômico / Papel no Modelo</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(r_f\)</span></td>
+<td style="text-align: left;">Taxa livre de risco real</td>
+<td style="text-align: left;">Juro real prospectivo base em USD (2,00% a.a., referência do CPI+)</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(\Sigma\)</span></td>
+<td style="text-align: left;">Matriz de covariância</td>
+<td style="text-align: left;">Volatilidades e correlações anualizadas dos 7 ativos em USD Real</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(w_m\)</span></td>
+<td style="text-align: left;">Pesos de mercado</td>
+<td style="text-align: left;">Participação de cada ativo no Market Cap global oficial em USD</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(\delta\)</span></td>
+<td style="text-align: left;">Aversão ao risco</td>
+<td style="text-align: left;">Quanto retorno extra o mercado exige por unidade de variância</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(\Pi\)</span></td>
+<td style="text-align: left;">Retornos de equilíbrio</td>
+<td style="text-align: left;">Retornos em excesso ao juro real USD que tornam w_m ótimo (delta * Sigma * w_m)</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(\tau\)</span></td>
+<td style="text-align: left;">Escala de incerteza do prior</td>
+<td style="text-align: left;">Controla o quão confiante estamos no equilíbrio (Sigma_0 = tau * Sigma)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(P\)</span></td>
+<td style="text-align: left;">Pick matrix</td>
+<td style="text-align: left;">Matriz k x n que aponta quais ativos entram em cada view (+1, -1 ou 0)</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(Q\)</span></td>
+<td style="text-align: left;">Vetor de views</td>
+<td style="text-align: left;">Retorno ou spread esperado em excesso pelo comitê para cada view</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(c_k\)</span></td>
+<td style="text-align: left;">Confiança (Idzorek)</td>
+<td style="text-align: left;">Grau de convicção em cada view entre 0% e 100% (50% = He-Litterman)</td>
+</tr>
+<tr class="even">
+<td style="text-align: center;"><span class="math inline">\(\Omega\)</span></td>
+<td style="text-align: left;">Incerteza das views</td>
+<td style="text-align: left;">Matriz diagonal k x k com a variância do erro em torno das views</td>
+</tr>
+<tr class="odd">
+<td style="text-align: center;"><span class="math inline">\(\mu_{\text{BL}},\, \Sigma_{\text{BL}}\)</span></td>
+<td style="text-align: left;">Posterior Black-Litterman</td>
+<td style="text-align: left;">Retornos esperados e covariância preditiva que alimentam as carteiras ótimas</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</figure>
+</div>
+</div>
+</section>
 </section>
 
 </main>
