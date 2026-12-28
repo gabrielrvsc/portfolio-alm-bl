@@ -19,7 +19,10 @@ regimes:
   jovem_empreendedor:
     nome: "Jovem Empreendedor (25a, W=50k)"
     w_fin_brl: 50000
-    consumo_mensal_brl: 4000       # R$ 4k/mes (R$ 48k/ano) — piso de inicio de carreira
+    consumo_mensal_brl: 4000       # R$ 4k/mes aos 25a (piso inicial)
+    idade_pico_consumo: 40
+    consumo_mensal_pico_brl: 10000 # R$ 10k/mes aos 40a (interpolacao 25->40)
+    consumo_mensal_aposentadoria_brl: 6000 # R$ 6k/mes aos 65a-85a (60% do pico)
     peso_consumo_brl: 1.00         # 100% BRL (0% USD)
     meses_reserva_emergencia: 6    # Gap_1 (~R$ 45,5k) > 6 meses (R$ 24k), logo E_0 = Gap_1
     idade_atual: 25
@@ -45,7 +48,10 @@ regimes:
   jovem_clt:
     nome: "Jovem Recém-Formado CLT (25a, W=50k)"
     w_fin_brl: 50000
-    consumo_mensal_brl: 4000       # R$ 4k/mes (R$ 48k/ano)
+    consumo_mensal_brl: 4000       # R$ 4k/mes aos 25a (piso inicial)
+    idade_pico_consumo: 40
+    consumo_mensal_pico_brl: 10000 # R$ 10k/mes aos 40a (interpolacao 25->40)
+    consumo_mensal_aposentadoria_brl: 6000 # R$ 6k/mes aos 65a-85a (60% do pico)
     peso_consumo_brl: 1.00         # 100% BRL (0% USD)
     meses_reserva_emergencia: 6    # E_0 = R$ 24k
     idade_atual: 25
@@ -71,7 +77,8 @@ regimes:
   senior_clt:
     nome: "Sênior CLT (40a, W=2M)"
     w_fin_brl: 2000000
-    consumo_mensal_brl: 20000      # R$ 20k/mes (R$ 240k/ano)
+    consumo_mensal_brl: 20000      # R$ 20k/mes aos 40a
+    consumo_mensal_aposentadoria_brl: 12000 # R$ 12k/mes aos 65a-85a (interpolacao 40->65)
     peso_consumo_brl: 0.95         # 95% BRL / 5% USD
     meses_reserva_emergencia: 6    # E_0 = R$ 120k
     idade_atual: 40
@@ -95,7 +102,8 @@ regimes:
   empresario_maduro:
     nome: "Empresário Maduro (40a, W=2M)"
     w_fin_brl: 2000000
-    consumo_mensal_brl: 20000      # R$ 20k/mes (R$ 240k/ano)
+    consumo_mensal_brl: 20000      # R$ 20k/mes aos 40a
+    consumo_mensal_aposentadoria_brl: 12000 # R$ 12k/mes aos 65a-85a (interpolacao 40->65)
     peso_consumo_brl: 0.95         # 95% BRL / 5% USD
     meses_reserva_emergencia: 12   # E_0 = R$ 240k
     idade_atual: 40
@@ -119,7 +127,8 @@ regimes:
   aposentado:
     nome: "Aposentado (65a, W=5M)"
     w_fin_brl: 5000000
-    consumo_mensal_brl: 20000      # R$ 20k/mes (R$ 240k/ano)
+    consumo_mensal_brl: 12000      # R$ 12k/mes (R$ 144k/ano) na aposentadoria
+    consumo_mensal_aposentadoria_brl: 12000
     peso_consumo_brl: 0.95         # 95% BRL / 5% USD
     meses_reserva_emergencia: 12   # E_0 = R$ 240k
     idade_atual: 65

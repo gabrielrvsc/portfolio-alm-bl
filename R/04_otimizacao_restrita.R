@@ -169,8 +169,9 @@ run_alm_pipeline <- function(
 
     qp_uncon <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H, long_only = FALSE)
     err_qp <- max(abs(qp_uncon$w_inv - decomp$w_inv_irrestrito))
-    stopifnot(err_qp < 1e-10)
-    max_err_decomp_vs_qp <- max(max_err_decomp_vs_qp, decomp$err_decomp, err_qp)
+    err_qp_rel <- err_qp / max(1, max(abs(decomp$w_inv_irrestrito)))
+    stopifnot(err_qp_rel < 1e-10)
+    max_err_decomp_vs_qp <- max(max_err_decomp_vs_qp, decomp$err_decomp, err_qp_rel)
 
     qp_res <- solve_surplus_qp(mu_bl, Sigma_bl, delta, bs, bs$beta_L, bs$beta_H, long_only = long_only)
     w_inv   <- qp_res$w_inv

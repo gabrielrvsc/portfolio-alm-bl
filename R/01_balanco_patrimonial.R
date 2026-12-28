@@ -112,12 +112,49 @@ build_income_stream <- function(regime_cfg) {
   stop(sprintf("tipo_curva desconhecido: '%s'.", tipo))
 }
 
-#' Calcula o valor presente do passivo de consumo L_0 e o vetor de hedge beta_L.
-compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_override = NULL) {
-  c_bar_anual <- as.numeric(regime_cfg$consumo_mensal_brl) * 12
+#' Constroi a serie anual de consumo minimo real (C_t) com interpolacao por ciclo de vida.
+build_consumption_stream <- function(regime_cfg) {
   idade_atual <- as.integer(regime_cfg$idade_atual)
+  idade_apos  <- as.integer(regime_cfg$idade_aposentadoria)
   idade_vida  <- as.integer(regime_cfg$idade_horizonte_vida)
   T_L <- max(1L, idade_vida - idade_atual)
+  idades <- idade_atual + seq_len(T_L) - 1L
+
+  c_ini  <- as.numeric(regime_cfg$consumo_mensal_brl)
+  c_apos <- as.numeric(regime_cfg$consumo_mensal_aposentadoria_brl %||% c_ini)
+  id_pico <- regime_cfg$idade_pico_consumo
+  c_pico  <- regime_cfg$consumo_mensal_pico_brl
+
+  if (!is.null(id_pico) && !is.null(c_pico) && idade_atual < as.integer(id_pico)) {
+    id_pico <- as.integer(id_pico)
+    c_pico  <- as.numeric(c_pico)
+    c_mensal <- ifelse(
+      idades <= id_pico,
+      c_ini + (c_pico - c_ini) * (idades - idade_atual) / (id_pico - idade_atual),
+      ifelse(
+        idades <= idade_apos & idade_apos > id_pico,
+        c_pico + (c_apos - c_pico) * (idades - id_pico) / (idade_apos - id_pico),
+        c_apos
+      )
+    )
+  } else if (idade_atual < idade_apos) {
+    c_mensal <- ifelse(
+      idades <= idade_apos,
+      c_ini + (c_apos - c_ini) * (idades - idade_atual) / (idade_apos - idade_atual),
+      c_apos
+    )
+  } else {
+    c_mensal <- rep(c_apos, T_L)
+  }
+
+  as.numeric(c_mensal) * 12
+}
+
+#' Calcula o valor presente do passivo de consumo L_0 (curva C_t) e o vetor de hedge beta_L.
+compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_override = NULL) {
+  cf_C <- build_consumption_stream(regime_cfg)
+  T_L <- length(cf_C)
+  c_ini_anual <- cf_C[1L]
 
   w_brl_nom <- if (is.null(peso_consumo_brl_override)) {
     as.numeric(regime_cfg$peso_consumo_brl %||% bal_cfg$peso_consumo_brl)
@@ -128,8 +165,8 @@ compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_o
     stop("peso_consumo_brl deve estar entre 0 e 1.")
   }
 
-  L_brl <- pv_cashflows(rep(w_brl_nom * c_bar_anual, T_L), as.numeric(bal_cfg$taxa_desconto_L_brl))
-  L_usd <- pv_cashflows(rep((1 - w_brl_nom) * c_bar_anual, T_L), as.numeric(bal_cfg$taxa_desconto_L_usd))
+  L_brl <- pv_cashflows(w_brl_nom * cf_C, as.numeric(bal_cfg$taxa_desconto_L_brl))
+  L_usd <- pv_cashflows((1 - w_brl_nom) * cf_C, as.numeric(bal_cfg$taxa_desconto_L_usd))
   L0 <- L_brl + L_usd
   w_L_brl <- L_brl / L0
 
@@ -143,7 +180,9 @@ compute_liability_pv <- function(bal_cfg, regime_cfg, ativos, peso_consumo_brl_o
   validate_weights_sum(beta_L, "beta_L")
 
   list(
-    C_bar_anual      = c_bar_anual,
+    cf_C             = cf_C,
+    C_inicial_anual  = c_ini_anual,
+    C_bar_anual      = c_ini_anual,
     T_L              = T_L,
     peso_consumo_brl = w_brl_nom,
     L_brl            = L_brl,
@@ -181,13 +220,17 @@ compute_balance_sheet <- function(
 
   # Deficit da J-curve e Reserva de Emergencia em CDI (Cash Bucket E_0)
   if (T_H > 0L) {
-    deficits <- pmax(0, liab$C_bar_anual - cf_H)
+    c_for_H <- liab$cf_C[seq_len(min(T_H, length(liab$cf_C)))]
+    if (length(c_for_H) < T_H) {
+      c_for_H <- c(c_for_H, rep(tail(liab$cf_C, 1L), T_H - length(c_for_H)))
+    }
+    deficits <- pmax(0, c_for_H - cf_H)
     Gap_k <- pv_cashflows(deficits, as.numeric(regime_cfg$taxa_desconto_gap))
   } else {
     Gap_k <- 0
   }
   meses_emerg <- as.numeric(regime_cfg$meses_reserva_emergencia %||% 0)
-  Reserva_Emerg <- meses_emerg * (liab$C_bar_anual / 12)
+  Reserva_Emerg <- meses_emerg * (liab$cf_C[1L] / 12)
   E0 <- max(Gap_k, Reserva_Emerg)
   W_inv <- W_fin - E0
 
@@ -210,7 +253,11 @@ compute_balance_sheet <- function(
   T_max <- max(liab$T_L, T_H)
   y_vec <- numeric(T_max)
   if (T_H > 0L) y_vec[seq_len(T_H)] <- cf_H
-  c_vec <- rep(liab$C_bar_anual, T_max)
+  c_vec <- numeric(T_max)
+  c_vec[seq_len(length(liab$cf_C))] <- liab$cf_C
+  if (T_max > length(liab$cf_C)) {
+    c_vec[(length(liab$cf_C) + 1L):T_max] <- tail(liab$cf_C, 1L)
+  }
 
   fluxos_df <- data.frame(
     Regime_Key  = regime_key,
