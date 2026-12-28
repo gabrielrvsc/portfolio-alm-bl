@@ -64,15 +64,15 @@ r_L_usd <- resultados_alm$config$balanco_base$taxa_desconto_L_usd
 
 ## Da Carteira de Mercado ao Balanço Pessoal: A Ponte entre Black-Litterman e ALM
 
-Antes de escrever qualquer equação, vale dar um passo atrás e situar exatamente **onde terminamos na Etapa 2** e **que problema real esta Etapa 3 resolve**.
+Antes de escrever qualquer equação, vale dar um passo atrás e situar exatamente **onde terminamos na etapa anterior** e **que problema real esta etapa resolve**.
 
-### Onde paramos na Etapa 2 (Black-Litterman Purista)
+### *Catch-up* da Etapa Anterior (Black-Litterman Purista)
 
-No relatório anterior, construímos o modelo **Black-Litterman Purista em USD Real** (descontado do US CPI) sobre 7 ativos negociáveis (`CDI`, `NTNB`, `Bolsa_BR`, `SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`). Ele nos devolveu três insumos prontos:
+No relatório anterior (**Modelo Black-Litterman Purista em USD Real**), construímos o motor de mercado puro sobre os 7 ativos negociáveis (`CDI`, `NTNB`, `Bolsa_BR`, `SP500_ex_Mag7`, `Mag7`, `US_Bonds` e `Bitcoin`). Como referência rápida, todos os retornos são medidos em **USD Real** — ou seja, convertidos para dólar americano e descontados da inflação dos EUA (**`CPI+`**). Aquele relatório entregou três insumos prontos que entram diretamente aqui:
 
-* **Vetor de retornos esperados posteriores ($\mu_{\text{BL}}$):** combina o equilíbrio global por *Market Cap* ($\Pi = \delta \Sigma w_m$) com as 4 *views* estruturais de 5–10 anos calibradas via Idzorek (`NTNB - CDI`, `Bolsa_BR - CDI`, `Mag7 - SP500_ex_Mag7` e `US_Bonds`, mantendo `Bitcoin` neutro).
-* **Matriz de covariância preditiva ($\Sigma_{\text{BL}}$):** mede a volatilidade e a correlação anualizadas entre os 7 ativos sob o mesmo numerário (**USD Real**), incorporando a incerteza das estimativas.
-* **Carteira de referência `BL_Puro` ($\delta = `r fmt_num(resultados_alm$delta, 1)`$):** a carteira *long-only* ótima para um investidor genérico **sem emprego, sem contas a pagar e sem reserva de emergência** — alocando **`r fmt_pct(w_bl_global, 0.1)`** no bloco global (`SP500_ex_Mag7` **`r fmt_pct(resultados_alm$w_bl_puro["SP500_ex_Mag7"], 0.1)`**, `Mag7` **`r fmt_pct(resultados_alm$w_bl_puro["Mag7"], 0.1)`**, `US_Bonds` **`r fmt_pct(resultados_alm$w_bl_puro["US_Bonds"], 0.1)`**, `Bitcoin` **`r fmt_pct(resultados_alm$w_bl_puro["Bitcoin"], 0.1)`**) e **`r fmt_pct(resultados_alm$w_bl_puro["Bolsa_BR"] + resultados_alm$w_bl_puro["NTNB"], 0.1)`** no Brasil (`Bolsa_BR` **`r fmt_pct(resultados_alm$w_bl_puro["Bolsa_BR"], 0.1)`**, `NTNB` **`r fmt_pct(resultados_alm$w_bl_puro["NTNB"], 0.1)`**, `CDI` **`r fmt_pct(resultados_alm$w_bl_puro["CDI"], 0.1)`**).
+* **Vetor de retornos esperados posteriores ($\mu_{\text{BL}}$):** combina o equilíbrio global por valor de mercado (*Market Cap*) com as 4 *views* estruturais de 5–10 anos calibradas pelo método de Idzorek (`NTNB - CDI`, `Bolsa_BR - CDI`, `Mag7 - SP500_ex_Mag7` e `US_Bonds`, mantendo `Bitcoin` neutro).
+* **Matriz de covariância preditiva ($\Sigma_{\text{BL}}$):** mede a volatilidade e a correlação anualizadas entre os 7 ativos em **USD Real**, já incorporando a incerteza das estimativas.
+* **Carteira de referência `BL_Puro` (aversão ao risco $\delta =$ `r fmt_num(resultados_alm$delta, 1)`):** a carteira ótima sem vendas a descoberto para um investidor genérico **sem emprego, sem contas a pagar e sem reserva de emergência** — alocando **`r fmt_pct(w_bl_global, 0.1)`** no bloco global (`SP500_ex_Mag7` **`r fmt_pct(resultados_alm$w_bl_puro["SP500_ex_Mag7"], 0.1)`**, `Mag7` **`r fmt_pct(resultados_alm$w_bl_puro["Mag7"], 0.1)`**, `US_Bonds` **`r fmt_pct(resultados_alm$w_bl_puro["US_Bonds"], 0.1)`**, `Bitcoin` **`r fmt_pct(resultados_alm$w_bl_puro["Bitcoin"], 0.1)`**) e **`r fmt_pct(resultados_alm$w_bl_puro["Bolsa_BR"] + resultados_alm$w_bl_puro["NTNB"], 0.1)`** no Brasil (`Bolsa_BR` **`r fmt_pct(resultados_alm$w_bl_puro["Bolsa_BR"], 0.1)`**, `NTNB` **`r fmt_pct(resultados_alm$w_bl_puro["NTNB"], 0.1)`**, `CDI` **`r fmt_pct(resultados_alm$w_bl_puro["CDI"], 0.1)`**).
 
 ### A pergunta central desta aula
 
@@ -80,107 +80,246 @@ No relatório anterior, construímos o modelo **Black-Litterman Purista em USD R
 
 A resposta é simples e poderosa: **o saldo na corretora não é o patrimônio total de uma pessoa**. Fora do extrato bancário existem duas grandes "posições invisíveis" que costumam ser maiores do que a própria carteira financeira:
 
-1. **Capital Humano ($H_0$):** o valor presente de tudo o que a pessoa ainda vai ganhar trabalhando ou empreendendo. Um jovem CLT carrega um ativo parecido com um título de renda fixa em reais; um empresário carrega uma ação concentrada da economia brasileira.
-2. **Passivo de Consumo ($L_0$):** o valor presente de todas as contas que a pessoa precisa pagar até o fim da vida para sustentar seu padrão mínimo de vida — majoritariamente indexado ao IPCA no Brasil.
+1. **Capital Humano:** o valor presente de tudo o que a pessoa ainda vai ganhar trabalhando ou empreendendo. Um profissional CLT carrega um ativo parecido com um título de renda fixa em reais; um empresário carrega uma ação concentrada da economia brasileira.
+2. **Passivo de Consumo:** o valor presente de todas as contas que a pessoa precisa pagar até o fim da vida para sustentar seu padrão mínimo de vida — majoritariamente indexado ao IPCA no Brasil.
 
 É exatamente aqui que entra o **Personal ALM (*Asset-Liability Management*)**: gerenciar a carteira financeira não isoladamente, mas considerando o **balanço econômico completo** do indivíduo.
 
 ### Por que continuar em USD Real?
 
-A arquitetura deste projeto separa com precisão cirúrgica dois papéis que costumam ser misturados em finanças pessoais:
+Esta arquitetura separa com precisão dois papéis que costumam ser misturados em finanças pessoais:
 
-* **Etapa 2 (Black-Litterman Purista em USD Real):** responde *"quais são os prêmios de risco e *views* globais de mercado?"*. Não embute preferência geográfica artificial.
-* **Etapa 3 (ALM em USD Real):** responde *"dado quem este cliente é — idade, profissão, renda, consumo e reserva — como adaptar a carteira?"*. Como trazemos $H_0$ e $L_0$ para o mesmo numerário USD Real da Etapa 2, o *home bias* brasileiro (`NTNB` e `CDI`) nasce **endogenamente** da necessidade de proteger o consumo em reais, e a redução de `Bolsa_BR` na carteira do empresário nasce da necessidade de não dobrar a aposta no próprio negócio.
+* **Black-Litterman Purista (em USD Real):** responde *"quais são os prêmios de risco e as visões globais de mercado?"*. Não embute preferência geográfica artificial.
+* **Personal ALM (em USD Real):** responde *"dado quem este cliente é — idade, profissão, renda, consumo e reserva — como adaptar a carteira?"*. Como trazemos o capital humano e o consumo para o mesmo numerário em USD Real da etapa anterior, o viés doméstico brasileiro (`NTNB` e `CDI`) nasce **endogenamente** da necessidade de proteger o consumo em reais, e a redução de `Bolsa_BR` na carteira do empresário nasce da necessidade de não dobrar a aposta no próprio negócio.
 
 ### Roteiro da aula em 4 passos
 
-1. **Balanço Ampliado e *Cash Bucket*:** dar nome às variáveis, montar o balanço como um fundo de pensão pessoal e separar a reserva imediata ($E_0$) do dinheiro livre ($W_{\text{inv}}$).
+1. **Balanço Ampliado e Reserva de Liquidez:** visualizar o balanço pessoal no formato contábil tradicional, dar nome às variáveis e separar a reserva imediata do dinheiro livre para investir.
 2. **Modelo Fatorial em USD Real:** traduzir salários e consumo para a linguagem dos 7 ativos negociáveis — e testar empiricamente o quão bem isso funciona.
-3. **Decomposição Analítica em 4 Vetores:** mostrar a fórmula exata que conecta o Black-Litterman da Etapa 2 ao *hedge* de consumo, ao *hedge* da renda e ao desconto da reserva.
-4. **Otimização *Long-Only* e Risco Real:** comparar as 5 carteiras resultantes e demonstrar por que o risco aparente (`Asset Vol`) pode enganar quando ignoramos o passivo.
+3. **Decomposição em 4 Vetores:** mostrar a fórmula exata que conecta o Black-Litterman à proteção do consumo, à proteção da renda e ao desconto da reserva.
+4. **Carteiras Práticas e Risco Real:** comparar os 5 perfis sem vendas a descoberto e demonstrar por que olhar apenas o risco do extrato pode enganar quando ignoramos o passivo.
 
 ---
 
 ## O Balanço Patrimonial Ampliado e a Arquitetura de *Cash Bucket*
 
-Pense no balanço patrimonial pessoal exatamente como o balanço de um fundo de pensão:
+### Estrutura Contábil do Balanço Pessoal
 
-$$\underbrace{W_{\text{fin}} + H_0}_{\text{Ativos Econômicos}} \;=\; \underbrace{L_0}_{\text{Passivo}} \;+\; \underbrace{S_0}_{\text{Superávit (Patrimônio Líquido)}}$$
+Pense no balanço patrimonial de uma pessoa física exatamente como o balanço de um fundo de pensão. Do lado esquerdo (**Ativo Econômico**) ficam todos os recursos que a pessoa controla hoje; do lado direito (**Passivo e Patrimônio Líquido**) fica o compromisso de consumo vitalício e o que sobra livre acima dele:
 
-Do lado esquerdo estão os recursos totais que a pessoa controla hoje (dinheiro já investido + valor presente da renda futura). Do lado direito está o compromisso de consumo vitalício ($L_0$) e aquilo que sobra acima dele: o **Superávit Econômico ($S_0$)**, que é a verdadeira riqueza livre para correr risco em busca de retorno.
-
-### Dicionário de Variáveis e Equações do Balanço
-
-Antes de ler as fórmulas, a tabela abaixo apresenta todos os símbolos usados nesta etapa, suas unidades e sua intuição econômica.
-
-```{r tbl-glossario-alm}
-glossario_df <- data.frame(
-  Simbolo = c(
-    "$W_{\\text{fin}}$", "$H_0$", "$L_0$", "$S_0$",
-    "$E_0$", "$W_{\\text{inv}}$", "$\\bar{C}$", "$w_{\\text{BRL}}$",
-    "$T_L, T_H$", "$Y_t$", "$r_{L,\\text{BRL}},\\, r_{L,\\text{USD}}$", "$r_H$",
-    "$\\text{Gap}_k$", "$m_{\\text{emerg}}$", "$s_{\\text{inv}},\\, l_{\\text{inv}},\\, h_{\\text{inv}},\\, e_{\\text{inv}}$", "$\\delta_{\\text{ef}}$"
-  ),
-  Nome = c(
-    "Riqueza financeira total", "Capital humano", "Passivo de consumo mínimo", "Superávit econômico",
-    "Cash Bucket (Reserva CDI)", "Patrimônio investível", "Consumo anual mínimo", "Fração local do consumo",
-    "Horizontes de vida e trabalho", "Renda líquida anual", "Taxas de desconto do consumo", "Taxa de desconto da renda",
-    "Déficit acumulado inicial", "Meses de reserva de emergência", "Razões sobre W_inv", "Aversão ao risco efetiva"
-  ),
-  Significado = c(
-    "Saldo total hoje na corretora/banco (R$)",
-    "Valor presente dos fluxos líquidos futuros do trabalho ou empresa (R$)",
-    "Valor presente do padrão mínimo de vida até o fim do horizonte (R$)",
-    "Folga patrimonial real: S_0 = W_fin + H_0 - L_0 (precisa ser > 0 para solvência)",
-    "Reserva de liquidez separada fora de risco, alocada diretamente em CDI (R$)",
-    "Parcela livre que vai para o otimizador: W_inv = W_fin - E_0 (R$)",
-    "Gasto anual essencial constante em termos reais (12 x consumo mensal)",
-    "Parcela do consumo atrelada ao IPCA (100% jovens; 95% adultos/aposentado)",
-    "Anos restantes de consumo (T_L) e de geração de renda (T_H)",
-    "Fluxo líquido real esperado no ano t, modelado conforme a fase de carreira",
-    "Juro real que traz o consumo a valor presente (5,5% BRL; 2,5% USD)",
-    "Reflete o risco da profissão: maior em carreiras voláteis (8,0% a 14,5%)",
-    "Valor presente dos anos iniciais em que o consumo supera a renda (ex.: curva J)",
-    "Colchão de liquidez desejado em meses de consumo (6m CLT; 12m empresário/apos.)",
-    "Tamanhos relativos de S_0, L_0, H_0 e E_0 divididos por W_inv",
-    "Aversão ao risco vista pelo otimizador em W_inv: delta * (W_inv / S_0)"
-  ),
-  row.names = NULL,
-  stringsAsFactors = FALSE
-)
-
-knitr::kable(
-  glossario_df,
-  row.names = FALSE,
-  col.names = c("Símbolo", "Nome", "Significado Econômico / Unidade"),
-  align = c("c", "l", "l"),
-  escape = FALSE,
-  caption = "Dicionário de variáveis do Balanço Patrimonial Ampliado e do Cash Bucket."
-)
+```{=html}
+<style>
+.alm-bs-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 18px 0 20px 0;
+  font-size: 0.92rem;
+}
+@media (max-width: 760px) {
+  .alm-bs-grid { grid-template-columns: 1fr; }
+}
+.alm-bs-col {
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+.alm-bs-head-ativo {
+  background: #003b77;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  font-size: 0.85rem;
+}
+.alm-bs-head-passivo {
+  background: #9e1b32;
+  color: #ffffff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 9px 14px;
+  font-size: 0.85rem;
+}
+.alm-bs-body {
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.alm-bs-card {
+  border: 1px solid #d7dfe8;
+  border-left: 4px solid #003b77;
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: #f8fafc;
+}
+.alm-bs-card-h {
+  border-left-color: #8594bc;
+}
+.alm-bs-card-l {
+  border-left-color: #9e1b32;
+  background: #fdf7f8;
+}
+.alm-bs-card-s {
+  border-left-color: #308155;
+  background: #f4faf6;
+  flex: 1;
+}
+.alm-bs-sub {
+  margin-top: 8px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+}
+.alm-bs-sub-e0 {
+  border-left: 3px solid #58595b;
+}
+.alm-bs-sub-winv {
+  border-left: 3px solid #003b77;
+}
+.alm-bs-title {
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 3px;
+}
+.alm-bs-desc {
+  font-size: 0.84rem;
+  color: #475569;
+  margin-bottom: 4px;
+}
+.alm-bs-eq {
+  text-align: center;
+  padding: 3px 0;
+  overflow-x: auto;
+}
+.alm-bs-body p, .alm-bs-foot p {
+  margin: 0;
+}
+.alm-bs-foot {
+  background: #eef2f6;
+  border-top: 1.5px solid #cbd5e1;
+  padding: 9px 14px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+</style>
 ```
 
-Com os símbolos apresentados, as três equações que estruturam o balanço econômico são diretas:
+:::::: {.alm-bs-grid}
 
-$$L_0 = \sum_{t=1}^{T_L} \frac{w_{\text{BRL}}\,\bar{C}}{(1 + r_{L,\text{BRL}})^t} + \sum_{t=1}^{T_L} \frac{(1 - w_{\text{BRL}})\,\bar{C}}{(1 + r_{L,\text{USD}})^t}, \qquad H_0 = \sum_{t=1}^{T_H} \frac{Y_t}{(1 + r_H)^t}$$
+::::: {.alm-bs-col}
+::: {.alm-bs-head-ativo}
+Ativo Econômico (O que você tem)
+:::
 
-$$S_0 = W_{\text{fin}} + H_0 - L_0, \qquad E_0 = \max\!\left(\text{Gap}_k,\; m_{\text{emerg}} \cdot \frac{\bar{C}}{12}\right), \qquad W_{\text{inv}} = W_{\text{fin}} - E_0$$
+:::: {.alm-bs-body}
+::: {.alm-bs-card}
+**Patrimônio Financeiro ($W_{\text{fin}}$)**
 
-Vale destacar quatro escolhas econômicas por trás dessas fórmulas:
+::: {.alm-bs-desc}
+Saldo total hoje na corretora/banco, dividido em dois compartimentos:
+:::
 
-* **Por que o consumo é `100% BRL` (jovens) e `95% BRL / 5% USD` (adultos e aposentado)?** Mesmo itens com preço internacional (combustível, trigo, eletrônicos) comprados no Brasil já são capturados pelo IPCA ao consumidor. Os `5%` em USD dos perfis maduros representam gastos diretos no exterior (viagens e serviços em dólar), descontados a `r_L,USD` = **`r fmt_pct(r_L_usd, 0.1)`** (`CPI+`), enquanto a parcela brasileira é descontada a `r_L,BRL` = **`r fmt_pct(r_L_brl, 0.1)`** (`IPCA+`).
+::: {.alm-bs-sub .alm-bs-sub-e0}
+**Reserva de Liquidez / *Cash Bucket* ($E_0$, em `CDI`)**
+
+$$E_0 = \max\!\left(\text{Gap}_k,\; m_{\text{emerg}} \cdot \frac{\bar{C}}{12}\right)$$
+:::
+
+::: {.alm-bs-sub .alm-bs-sub-winv}
+**Patrimônio Investível ($W_{\text{inv}}$, otimizador livre)**
+
+$$W_{\text{inv}} = W_{\text{fin}} - E_0$$
+:::
+:::
+
+::: {.alm-bs-card .alm-bs-card-h}
+**Capital Humano ($H_0$)**
+
+::: {.alm-bs-desc}
+Valor presente da renda líquida futura do trabalho ou da empresa:
+:::
+
+$$H_0 = \sum_{t=1}^{T_H} \frac{Y_t}{(1 + r_H)^t}$$
+:::
+::::
+
+::: {.alm-bs-foot}
+Total do Ativo: $W_{\text{fin}} + H_0$
+:::
+:::::
+
+::::: {.alm-bs-col}
+::: {.alm-bs-head-passivo}
+Passivo e Patrimônio Líquido (O que você deve + sobra)
+:::
+
+:::: {.alm-bs-body}
+::: {.alm-bs-card .alm-bs-card-l}
+**Passivo de Consumo Mínimo ($L_0$)**
+
+::: {.alm-bs-desc}
+Valor presente do padrão de vida essencial (parcela BRL + parcela USD):
+:::
+
+$$L_0 = \sum_{t=1}^{T_L} \frac{w_{\text{BRL}}\,\bar{C}}{(1 + r_{L,\text{BRL}})^t} + \sum_{t=1}^{T_L} \frac{(1 - w_{\text{BRL}})\,\bar{C}}{(1 + r_{L,\text{USD}})^t}$$
+:::
+
+::: {.alm-bs-card .alm-bs-card-s}
+**Superávit Econômico ($S_0$ — Patrimônio Líquido)**
+
+::: {.alm-bs-desc}
+Folga patrimonial real livre para buscar retorno acima do passivo:
+:::
+
+$$S_0 = W_{\text{fin}} + H_0 - L_0$$
+:::
+::::
+
+::: {.alm-bs-foot}
+Total do Passivo + PL: $L_0 + S_0$
+:::
+:::::
+
+::::::
+
+onde:
+
+* **$\bar{C}$ e $w_{\text{BRL}}$:** gasto anual essencial em termos reais (12 × consumo mensal) e fração desse gasto indexada ao IPCA no Brasil (`1 - w_BRL` é a fração direta em dólar).
+* **$T_L$ e $T_H$:** horizontes restantes (em anos) de consumo ($T_L$) e de geração de renda profissional ($T_H$).
+* **$Y_t$:** renda líquida real esperada no ano $t$, modelada conforme a fase da carreira.
+* **$r_{L,\text{BRL}}$, $r_{L,\text{USD}}$ e $r_H$:** taxas reais de desconto da parcela BRL do consumo, da parcela USD do consumo e da renda futura.
+* **$\text{Gap}_k$ e $m_{\text{emerg}}$:** valor presente dos déficits iniciais de caixa (quando o consumo supera a renda, ex.: início de empresa) e número de meses de reserva de emergência desejada.
+
+Vale destacar quatro escolhas econômicas por trás desse balanço:
+
+* **Por que o consumo é `100% BRL` (jovens) e `95% BRL / 5% USD` (adultos e aposentado)?** Mesmo itens com preço internacional (combustível, trigo, eletrônicos) comprados no Brasil já são capturados pelo IPCA ao consumidor. Os `5%` em USD dos perfis maduros representam gastos diretos no exterior (viagens e serviços em dólar), descontados a $r_{L,\text{USD}} =$ **`r fmt_pct(r_L_usd, 0.1)`** (`CPI+`), enquanto a parcela brasileira é descontada a $r_{L,\text{BRL}} =$ **`r fmt_pct(r_L_brl, 0.1)`** (`IPCA+`).
 * **Por que a taxa de desconto $r_H$ muda de perfil para perfil?** Uma renda quase certa (executivo CLT consolidado) vale mais a valor presente — logo é descontada a uma taxa menor (`8,0%`). Já a renda de um negócio sujeito a ciclos econômicos e risco operacional é descontada a uma taxa maior (`14,5%`), capturando a incerteza sobre o fluxo futuro.
-* **Por que usar um *Cash Bucket* ($E_0$) em vez de impor um mínimo de `CDI` no otimizador?** Misturar reserva de emergência com otimização de risco gera restrições artificiais (*ad-hoc*). Ao separar $E_0$ diretamente em `CDI` no balanço, garantimos que o indivíduo nunca precise vender bolsa em crise para pagar o aluguel do ano seguinte — e o otimizador trabalha de forma 100% livre apenas sobre o patrimônio excedente $W_{\text{inv}}$.
+* **Por que usar um *Cash Bucket* ($E_0$) em vez de impor um mínimo de `CDI` no otimizador?** Misturar reserva de emergência com otimização de risco gera restrições artificiais. Ao separar $E_0$ diretamente em `CDI` no balanço, garantimos que o indivíduo nunca precise vender bolsa em crise para pagar o aluguel do ano seguinte — e o otimizador trabalha de forma 100% livre apenas sobre o patrimônio excedente $W_{\text{inv}}$.
 * **O que significa a Aversão ao Risco Efetiva ($\delta_{\text{ef}} = \delta \cdot \frac{W_{\text{inv}}}{S_0}$)?** Repare nesta intuição de ouro: se uma pessoa tem muito superávit em relação ao pouco dinheiro investível ($S_0 \gg W_{\text{inv}}$), então $\delta_{\text{ef}} \ll \delta$ — ela se comporta como muito agressiva *no extrato financeiro*, pois a maior parte do seu patrimônio real está no futuro da carreira. No extremo oposto, quando não há mais capital humano ($H_0 = 0$) e $S_0 < W_{\text{inv}}$, então $\delta_{\text{ef}} > \delta$ — o otimizador automaticamente fica mais defensivo.
 
 ### Os Cinco Perfis de Ciclo de Vida (25 → 40 → 65 anos)
 
 Para contar uma história completa de evolução patrimonial, modelamos cinco personagens conectados entre si — dois pontos de partida aos 25 anos, dois desdobramentos maduros aos 40 anos e a fase de desacumulação aos 65 anos:
 
-* **Jovem Empreendedor (`25a, W = R$ 50k`):** início de carreira com consumo **`100% BRL`** (`R$ 4k/mês`), **renda zero no ano 1** (`Gap_1` = **`R$ `r fmt_num(bal_val("jovem_empreendedor", "E0_CDI_Mil"), 1)`k`** supera 6 meses de reserva), rampa empreendedora até `R$ 600k/ano` aos 40a e crescimento real de `+2% a.a.` até os 65a (`r_H = 14,5%`, $\sigma_{\varepsilon,H} = 25\%$).
-* **Jovem Recém-Formado CLT (`25a, W = R$ 50k`):** consumo **`100% BRL`** (`R$ 4k/mês`), reserva de **6 meses** (`E_0` = **`R$ `r fmt_num(bal_val("jovem_clt", "E0_CDI_Mil"), 1)`k`**), salário partindo de `R$ 80k/ano` até atingir `R$ 360k/ano` aos 40a e crescendo `+1% a.a.` real até os 65a (`r_H = 10,5%`, $\sigma_{\varepsilon,H} = 12\%$).
-* **Sênior CLT (`40a, W = R$ 2,0M`):** versão consolidada do jovem CLT, com consumo **`95% BRL / 5% USD`** (`R$ 20k/mês`), reserva de **6 meses** (`E_0` = **`R$ `r fmt_num(bal_val("senior_clt", "E0_CDI_Mil"), 0)`k`**), salário de `R$ 360k/ano` crescendo `+1% a.a.` real por 25 anos (`r_H = 8,0%`, $\sigma_{\varepsilon,H} = 6\%$).
-* **Empresário Maduro (`40a, W = R$ 2,0M`):** versão consolidada do empreendedor, com consumo **`95% BRL / 5% USD`** (`R$ 20k/mês`), reserva maior de **12 meses** (`E_0` = **`R$ `r fmt_num(bal_val("empresario_maduro", "E0_CDI_Mil"), 0)`k`**) pela volatilidade do negócio, renda de `R$ 600k/ano` crescendo `+2% a.a.` real por 25 anos (`r_H = 14,5%`, $\sigma_{\varepsilon,H} = 22\%$).
-* **Aposentado (`65a, W = R$ 5,0M`):** encerrou o ciclo laboral ($H_0 = 0$, $T_H = 0$), mantém consumo **`95% BRL / 5% USD`** (`R$ 20k/mês` por `T_L = 25` anos) e reserva de **12 meses** (`E_0` = **`R$ `r fmt_num(bal_val("aposentado", "E0_CDI_Mil"), 0)`k`**).
+* **Jovem Empreendedor (`25a, W = R$ 50k`):** início de carreira com consumo **`100% BRL`** (`R$ 4k/mês`), **renda zero no ano 1** ($\text{Gap}_1 =$ **`R$ `r fmt_num(bal_val("jovem_empreendedor", "E0_CDI_Mil"), 1)`k`** supera 6 meses de reserva), rampa empreendedora até `R$ 600k/ano` aos 40a e crescimento real de `+2% a.a.` até os 65a ($r_H = 14{,}5\%$).
+* **Jovem Recém-Formado CLT (`25a, W = R$ 50k`):** consumo **`100% BRL`** (`R$ 4k/mês`), reserva de **6 meses** ($E_0 =$ **`R$ `r fmt_num(bal_val("jovem_clt", "E0_CDI_Mil"), 1)`k`**), salário partindo de `R$ 80k/ano` até atingir `R$ 360k/ano` aos 40a e crescendo `+1% a.a.` real até os 65a ($r_H = 10{,}5\%$).
+* **Sênior CLT (`40a, W = R$ 2,0M`):** versão consolidada do jovem CLT, com consumo **`95% BRL / 5% USD`** (`R$ 20k/mês`), reserva de **6 meses** ($E_0 =$ **`R$ `r fmt_num(bal_val("senior_clt", "E0_CDI_Mil"), 0)`k`**), salário de `R$ 360k/ano` crescendo `+1% a.a.` real por 25 anos ($r_H = 8{,}0\%$).
+* **Empresário Maduro (`40a, W = R$ 2,0M`):** versão consolidada do empreendedor, com consumo **`95% BRL / 5% USD`** (`R$ 20k/mês`), reserva maior de **12 meses** ($E_0 =$ **`R$ `r fmt_num(bal_val("empresario_maduro", "E0_CDI_Mil"), 0)`k`**) pela volatilidade do negócio, renda de `R$ 600k/ano` crescendo `+2% a.a.` real por 25 anos ($r_H = 14{,}5\%$).
+* **Aposentado (`65a, W = R$ 5,0M`):** encerrou o ciclo laboral ($H_0 = 0$, $T_H = 0$), mantém consumo **`95% BRL / 5% USD`** (`R$ 20k/mês` por $T_L = 25$ anos) e reserva de **12 meses** ($E_0 =$ **`R$ `r fmt_num(bal_val("aposentado", "E0_CDI_Mil"), 0)`k`**).
+
+A tabela abaixo resume os números completos do balanço de cada perfil (a última coluna, **`Vol H_0`**, antecipa a volatilidade total do capital humano em USD Real, que será aberta na próxima seção):
 
 ```{r tbl-balanco}
 bal_tbl <- resultados_alm$balanco_df |>
@@ -251,7 +390,7 @@ onde:
 * **$R_{\text{fin}}$:** vetor $7 \times 1$ dos retornos reais em USD dos 7 ativos negociáveis (`CDI`, `NTNB`, `Bolsa_BR`, `SP500_ex_Mag7`, `Mag7`, `US_Bonds`, `Bitcoin`).
 * **$\beta_L$ (vetor replicador do consumo):** combinação de ativos que acompanha o custo de vida. Na parcela em reais (`100%` jovens; `95%` adultos), usamos `85% NTNB` (duration longa indexada ao IPCA) e `15% CDI` (despesas de curto prazo); na parcela em dólar (`5%` adultos), usamos `US_Bonds`.
 * **$\beta_H$ ("DNA financeiro" da carreira):** captura a sensibilidade macroeconômica da renda. Um CLT tem perfil *bond-like* em reais (predomínio de `CDI` e `NTNB` e baixa exposição a `Bolsa_BR`, `5%–10%`); já um empresário tem perfil *equity-like* (`30%–35%` de `Bolsa_BR` e pequena ligação internacional de `5%`).
-* **$\varepsilon_L, \varepsilon_H$ (riscos idiossincráticos ortogonais):** choques específicos da vida pessoal com volatilidades $\sigma_{\varepsilon,L}$ e $\sigma_{\varepsilon,H}$ — como aumento atípico do plano de saúde, demissão inesperada, perda de cliente ou fracasso do negócio.
+* **$\varepsilon_L, \varepsilon_H$ (riscos idiossincráticos ortogonais):** choques específicos da vida pessoal com volatilidades $\sigma_{\varepsilon,L}$ e $\sigma_{\varepsilon,H}$ — como aumento atípico do plano de saúde, demissão inesperada, perda de cliente ou fracasso do negócio. Nos nossos perfis, calibramos **`2%`** no consumo ($\sigma_{\varepsilon,L}$), **`6%`** no Sênior CLT, **`12%`** no Jovem CLT e **`22%–25%`** nos Empreendedores.
 
 > **Lição conceitual importante:** O risco idiossincrático ($\sigma_{\varepsilon,H}$) **não pode ser hedgeado na corretora** — não existe ETF contra demissão ou quebra da própria empresa. Por isso ele é tratado fora do vetor $\beta_H$: aumenta a volatilidade total do capital humano (`Vol Total`), exige uma taxa de desconto $r_H$ mais alta e justifica uma reserva de emergência $E_0$ maior (12 meses para o empresário vs. 6 meses para o CLT).
 
@@ -325,18 +464,18 @@ Na **Etapa 3 (ALM)**, mudamos **apenas o objeto da utilidade**: em vez de maximi
 
 $$S_1 = \underbrace{E_0(1 + R_{\text{CDI}}) + W_{\text{inv}}(1 + R_{\text{inv}})}_{W_{\text{fin}}(1 + R_p)} + H_0(1 + R_H) - L_0(1 + R_L)$$
 
-Quando resolvemos a condição de primeira ordem dessa maximização (sujeito a $\mathbf{1}^\top w_{\text{inv}} = 1$, ainda sem restrição *long-only*), surge um dos resultados mais bonitos de finanças quantitativas — a **decomposição exata em 4 vetores** sobre o patrimônio investível $W_{\text{inv}}$ (com $\delta_{\text{ef}} = \delta \cdot W_{\text{inv}} / S_0$):
+onde $R_{\text{CDI}}$, $R_{\text{inv}}$ e $R_p$ são, respectivamente, os retornos em USD Real da reserva de liquidez, da carteira investível e da carteira financeira total. Quando resolvemos a condição de primeira ordem dessa maximização (sujeito a $\mathbf{1}^\top w_{\text{inv}} = 1$, ainda sem restrição *long-only*), surge um dos resultados mais bonitos de finanças quantitativas — a **decomposição exata em 4 vetores** sobre o patrimônio investível $W_{\text{inv}}$ (com $\delta_{\text{ef}} = \delta \cdot W_{\text{inv}} / S_0$):
 
 $$w_{\text{inv}}^* = \underbrace{\frac{S_0}{W_{\text{inv}}} w_{\text{tan}}^{\text{BL}}}_{\text{1. Superávit BL}} \;+\; \underbrace{\frac{L_0}{W_{\text{inv}}} \beta_L}_{\text{2. Hedge Consumo (+)}} \;-\; \underbrace{\frac{H_0}{W_{\text{inv}}} \beta_H}_{\text{3. Hedge Renda (-)}} \;-\; \underbrace{\frac{E_0}{W_{\text{inv}}} e_{\text{CDI}}}_{\text{4. Abate Reserva CDI (-)}}$$
 
-*(Quando a soma parcial dos quatro termos não fecha exatamente em 100%, o ajuste orçamentário mínimo aloca a diferença residual na carteira de variância mínima global, preservando exatamente a solução ótima de Lagrange.)*
+Aqui, **$w_{\text{tan}}^{\text{BL}}$** é a carteira irrestrita ótima do Black-Litterman da etapa anterior (com orçamento somando 1), e **$e_{\text{CDI}}$** é o vetor unitário com `1` em `CDI` e `0` nos demais ativos. *(Quando a soma parcial dos quatro termos não fecha exatamente em 100%, o ajuste orçamentário mínimo aloca a diferença residual na carteira de variância mínima global, preservando exatamente a solução ótima de Lagrange.)*
 
 Leia cada vetor e **seu sinal algébrico** como uma história econômica:
 
-1. **Superávit BL ($+\frac{S_0}{W_{\text{inv}}} w_{\text{tan}}^{\text{BL}}$):** *aqui entra diretamente o modelo da Etapa 2.* A riqueza livre ($S_0$) é investida na carteira tangente ótima de Black-Litterman ($w_{\text{tan}}^{\text{BL}}$, que embute $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e nossas *views* de 5–10 anos).
-2. **Hedge do Consumo ($+\frac{L_0}{W_{\text{inv}}} \beta_L$, sinal `+`):** você *deve* consumo futuro. Para neutralizar essa dívida, a carteira **compra** ativos que sobem junto com o custo de vida (`NTNB`, `CDI` e uma fatia de `US_Bonds`). É exatamente daqui que nasce o *home bias* brasileiro.
+1. **Superávit BL ($+\frac{S_0}{W_{\text{inv}}} w_{\text{tan}}^{\text{BL}}$):** *aqui entra diretamente o modelo da etapa anterior.* A riqueza livre ($S_0$) é investida na carteira tangente ótima de Black-Litterman ($w_{\text{tan}}^{\text{BL}}$, que embute $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e nossas *views* de 5–10 anos).
+2. **Hedge do Consumo ($+\frac{L_0}{W_{\text{inv}}} \beta_L$, sinal `+`):** você *deve* consumo futuro. Para neutralizar essa dívida, a carteira **compra** ativos que sobem junto com o custo de vida (`NTNB`, `CDI` e uma fatia de `US_Bonds`). É exatamente daqui que nasce o viés doméstico brasileiro.
 3. **Hedge da Renda ($-\frac{H_0}{W_{\text{inv}}} \beta_H$, sinal `-`):** seu emprego ou empresa já é uma posição comprada escondida. Para não dobrar a aposta no mesmo risco, a carteira **subtrai** ativos correlacionados com a sua renda — vendendo `Bolsa_BR`, `NTNB` ou `CDI` no caso irrestrito.
-4. **Abate da Reserva *Cash Bucket* ($-\frac{E_0}{W_{\text{inv}}} e_{\text{CDI}}$, sinal `-`):** como $E_0$ já está separado em `CDI` fora do otimizador, descontamos esse `CDI` da meta de $W_{\text{inv}}$ para não haver dupla contagem de caixa (onde $e_{\text{CDI}}$ é o vetor com `1` em `CDI` e `0` nos demais ativos).
+4. **Abate da Reserva *Cash Bucket* ($-\frac{E_0}{W_{\text{inv}}} e_{\text{CDI}}$, sinal `-`):** como $E_0$ já está separado em `CDI` fora do otimizador, descontamos esse `CDI` da meta de $W_{\text{inv}}$ para não haver dupla contagem de caixa.
 
 Por fim, recompor a carteira consolidada exibida no extrato total do cliente é imediato:
 
@@ -503,7 +642,7 @@ Se um assessor olhar **apenas para o extrato em dólar** (`Asset Vol`), corre o 
 * **`Asset Vol`:** volatilidade anualizada apenas da carteira financeira $W_{\text{fin}}$ (ignora salário e consumo).
 * **`Net Vol / W_fin`:** volatilidade líquida do balanço completo ($W_{\text{fin}} + H_0 - L_0$) medida em relação a $W_{\text{fin}}$ (mostra por que perfis jovens têm alavancagem natural altíssima sobre o patrimônio atual).
 * **`Net Vol / S_0`:** volatilidade real do **superávit econômico** — quanto o padrão de vida/sobra patrimonial oscila de fato por ano.
-* **`TE vs. Hedge`:** *tracking error* entre a carteira escolhida e a carteira de imunização perfeita $w_{\text{hedge}}$.
+* **`TE vs. Hedge`:** *tracking error* entre a carteira consolidada escolhida e a carteira consolidada de imunização perfeita $w_{\text{hedge}} = \frac{L_0}{W_{\text{fin}}}\beta_L - \frac{H_0}{W_{\text{fin}}}\beta_H$ (diferente de $w_{\text{hedge,inv}}$, que é medida apenas sobre $W_{\text{inv}}$ e desconta $E_0$).
 
 ```{r tbl-metricas-alm}
 tbl_m_alm <- resultados_alm$metricas_alm_df |>
@@ -528,7 +667,7 @@ knitr::kable(
 
 Olhe o **Aposentado** nesta tabela — este é o exemplo perfeito para encerrar a discussão sobre *Asset Vol* em aula:
 
-* Sob a ótica tradicional (`BL Puro` vs. `ALM`), a **`Asset Vol` em dólar sobe** de **`r fmt_pct(met_val("aposentado", "BL Puro", "Asset_Vol_aa"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.01)`** (e o `Sharpe Fin.` cai de `0,37` para `0,30`) porque comprar `NTNB` adiciona volatilidade cambial BRL/USD na conta americana.
+* Sob a ótica tradicional (`BL Puro` vs. `ALM`), a **`Asset Vol` em dólar sobe** de **`r fmt_pct(met_val("aposentado", "BL Puro", "Asset_Vol_aa"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.01)`** (e o `Sharpe Fin.` cai de **`r fmt_num(met_val("aposentado", "BL Puro", "Sharpe_Fin"), 2)`** para **`r fmt_num(met_val("aposentado", "ALM (E0 + W_inv)", "Sharpe_Fin"), 2)`**) porque comprar `NTNB` adiciona volatilidade cambial BRL/USD na conta americana.
 * Mas sob a ótica da vida real do aposentado, o **risco real do superávit (`Net Vol / S_0`) cai mais da metade** — despencando de **`r fmt_pct(met_val("aposentado", "BL Puro", "Net_Vol_sobre_S"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.01)`**, enquanto o `TE vs. Hedge` cai de **`r fmt_pct(met_val("aposentado", "BL Puro", "TE_vs_Hedge"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "TE_vs_Hedge"), 0.01)`**.
 
 Já no **Empresário Maduro**, ocorre o duplo ganho: blindar a carteira em dólar reduz tanto a `Asset Vol` (**`r fmt_pct(met_val("empresario_maduro", "BL Puro", "Asset_Vol_aa"), 0.01)` → `r fmt_pct(met_val("empresario_maduro", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.01)`**) quanto o risco real do superávit (**`r fmt_pct(met_val("empresario_maduro", "BL Puro", "Net_Vol_sobre_S"), 0.01)` → `r fmt_pct(met_val("empresario_maduro", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.01)`**).
@@ -543,7 +682,7 @@ Os três gráficos abaixo respondem às perguntas *"e se..."* que mais aparecem 
 
 **Pergunta de aula:** *O que acontece com o Sênior CLT e com o Empresário Maduro se eles enriquecerem de `R$ 1M` para `R$ 12M` mantendo o mesmo emprego e o mesmo consumo?*
 
-Conforme $W_{\text{fin}}$ cresce, o peso relativo de $H_0$ e $L_0$ encolhe ($h_{\text{inv}}, l_{\text{inv}} \to 0$) e a fração $S_0 / W_{\text{inv}}$ se aproxima de 1. Por isso, ambas as carteiras **convergem suavemente para o `BL_Puro` da Etapa 2**: o Empresário Maduro vai reduzindo `US_Bonds` e voltando gradualmente a comprar `SP500_ex_Mag7`, `NTNB` e `Bolsa_BR`, pois a própria empresa deixa de dominar seu balanço total.
+Conforme $W_{\text{fin}}$ cresce, o peso relativo de $H_0 / W_{\text{inv}}$ e $L_0 / W_{\text{inv}}$ encolhe e a fração $S_0 / W_{\text{inv}}$ se aproxima de 1. Por isso, ambas as carteiras **convergem suavemente para o `BL_Puro` da etapa anterior**: o Empresário Maduro vai reduzindo `US_Bonds` e voltando gradualmente a comprar `SP500_ex_Mag7`, `NTNB` e `Bolsa_BR`, pois a própria empresa deixa de dominar seu balanço total.
 
 ```{r fig-sens-maduros, fig.height=5.2, fig.width=9.2}
 sm_df <- resultados_alm$sens_patrimonio_maduros |>
@@ -627,9 +766,69 @@ ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo)) +
 
 ---
 
-## Síntese Final da Aula
+## Síntese Final da Aula e Glossário de Consulta
 
-1. **Numerário consistente (Etapa 1):** colocar os 7 ativos, o consumo e o capital humano em **USD Real** permite medir todo risco e toda correlação sem vieses monetários escondidos — e o $R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`% confirma que o espaço dos 7 ativos captura o custo de vida brasileiro.
-2. **Separação entre mercado e vida pessoal (Etapa 2 → Etapa 3):** o **Black-Litterman Purista** fornece $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e o vetor $w_{\text{tan}}^{\text{BL}}$ usando *views* estruturais de 5–10 anos; o **ALM** usa esse insumo dentro do termo de *Superávit BL* e soma os vetores pessoais de consumo ($+L_0$), carreira ($-H_0$) e reserva ($-E_0$).
+1. **Numerário consistente:** colocar os 7 ativos, o consumo e o capital humano em **USD Real** permite medir todo risco e toda correlação sem vieses monetários escondidos — e o $R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`% confirma que o espaço dos 7 ativos captura o custo de vida brasileiro.
+2. **Separação entre mercado e vida pessoal:** o **Black-Litterman Purista** fornece $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e o vetor $w_{\text{tan}}^{\text{BL}}$ usando *views* estruturais de 5–10 anos; o **Personal ALM** usa esse insumo dentro do termo de *Superávit BL* e soma os vetores pessoais de consumo ($+L_0$), carreira ($-H_0$) e reserva ($-E_0$).
 3. ***Home bias* e diversificação como consequência, não dogma:** `NTNB` domina a carteira do **Aposentado** por necessidade real de casar passivos em IPCA; já `US_Bonds` domina a do **Empresário Maduro** porque o risco Brasil já está concentrado no CNPJ.
 4. **Risco certo na régua certa:** otimizar pensando apenas na `Asset Vol` da corretora engana. O verdadeiro papel de uma alocação pessoal é controlar a volatilidade do **superávit econômico (`Net Vol / S_0`)** — preservando liquidez imediata no *Cash Bucket* e o poder de compra ao longo de todo o ciclo de vida.
+
+### Glossário de Símbolos (Consulta Rápida)
+
+```{r tbl-glossario-alm}
+glossario_df <- data.frame(
+  Simbolo = c(
+    "$W_{\\text{fin}}$", "$E_0$", "$W_{\\text{inv}}$",
+    "$H_0$", "$L_0$", "$S_0$",
+    "$\\bar{C}$", "$w_{\\text{BRL}}$", "$T_L,\\, T_H$", "$Y_t$",
+    "$r_{L,\\text{BRL}},\\, r_{L,\\text{USD}}$", "$r_H$",
+    "$\\text{Gap}_k$", "$m_{\\text{emerg}}$",
+    "$\\beta_L,\\, \\beta_H$", "$\\sigma_{\\varepsilon,L},\\, \\sigma_{\\varepsilon,H}$",
+    "$w_{\\text{tan}}^{\\text{BL}}$", "$e_{\\text{CDI}}$",
+    "$s_{\\text{inv}}$", "$\\delta_{\\text{ef}}$"
+  ),
+  Nome = c(
+    "Riqueza financeira total", "Cash Bucket (Reserva CDI)", "Patrimônio investível",
+    "Capital humano", "Passivo de consumo mínimo", "Superávit econômico",
+    "Consumo anual mínimo", "Fração local do consumo", "Horizontes de vida e trabalho", "Renda líquida anual",
+    "Taxas de desconto do consumo", "Taxa de desconto da renda",
+    "Déficit acumulado inicial", "Meses de reserva de emergência",
+    "Cargas fatoriais", "Risco idiossincrático",
+    "Carteira tangente BL", "Vetor unitário de CDI",
+    "Razão superávit / investível", "Aversão ao risco efetiva"
+  ),
+  Significado = c(
+    "Saldo total hoje na corretora/banco (R$)",
+    "Reserva de liquidez separada fora de risco, alocada diretamente em CDI (R$)",
+    "Parcela livre que vai para o otimizador: W_inv = W_fin - E_0 (R$)",
+    "Valor presente dos fluxos líquidos futuros do trabalho ou empresa (R$)",
+    "Valor presente do padrão mínimo de vida até o fim do horizonte (R$)",
+    "Folga patrimonial real: S_0 = W_fin + H_0 - L_0 (precisa ser > 0 para solvência)",
+    "Gasto anual essencial constante em termos reais (12 x consumo mensal)",
+    "Parcela do consumo atrelada ao IPCA (100% jovens; 95% adultos/aposentado)",
+    "Anos restantes de consumo (T_L) e de geração de renda (T_H)",
+    "Fluxo líquido real esperado no ano t, modelado conforme a fase de carreira",
+    "Juro real que traz o consumo a valor presente (5,5% BRL; 2,5% USD)",
+    "Reflete o risco da profissão: maior em carreiras voláteis (8,0% a 14,5%)",
+    "Valor presente dos anos iniciais em que o consumo supera a renda (ex.: curva J)",
+    "Colchão de liquidez desejado em meses de consumo (6m CLT; 12m empresário/apos.)",
+    "Combinações dos 7 ativos que replicam consumo (L_0) e renda (H_0)",
+    "Volatilidade não hedgeável da vida pessoal (demissão, saúde, negócio)",
+    "Carteira irrestrita ótima do Black-Litterman da etapa anterior",
+    "Vetor com 1 em CDI e 0 nos demais ativos (para abater/recompor o caixa)",
+    "Alavancagem natural do superávit sobre W_inv: S_0 / W_inv",
+    "Aversão ao risco efetiva vista em W_inv: delta * (W_inv / S_0)"
+  ),
+  row.names = NULL,
+  stringsAsFactors = FALSE
+)
+
+knitr::kable(
+  glossario_df,
+  row.names = FALSE,
+  col.names = c("Símbolo", "Nome", "Significado Econômico / Unidade"),
+  align = c("c", "l", "l"),
+  escape = FALSE,
+  caption = "Glossário de consulta rápida dos símbolos usados neste relatório."
+)
+```
