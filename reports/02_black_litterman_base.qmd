@@ -25,9 +25,9 @@ library(scales)
 library(knitr)
 
 bl_rda <- if (file.exists("data/resultados_bl_base.rda")) {
-  "data/resultados_bl_base.rda"
+    "data/resultados_bl_base.rda"
 } else {
-  "../data/resultados_bl_base.rda"
+    "../data/resultados_bl_base.rda"
 }
 load(bl_rda)
 
@@ -51,30 +51,30 @@ Para colocar todos os ativos sob a mesma régua, os retornos mensais (janela his
 
 ```{r tbl-universo-ativos}
 univ_df <- data.frame(
-  Ativo = c(
-    "CDI", "NTNB", "Bolsa_BR",
-    "SP500_ex_Mag7", "Mag7", "US_Bonds", "Bitcoin"
-  ),
-  Descricao = c(
-    "Renda fixa pós-fixada soberana brasileira de curto prazo (referência de caixa local)",
-    "Títulos públicos brasileiros indexados à inflação — IMA-B até mai/2023 e cesta Tesouro IPCA+ 4–12 anos depois",
-    "Ações brasileiras (índice Ibovespa)",
-    "S&P 500 excluindo as 7 gigantes de tecnologia (criado para eliminar sobreposição com Mag7)",
-    "Cesta ponderada por valor de mercado de Apple, Microsoft, Alphabet, Amazon, Nvidia, Meta e Tesla",
-    "Títulos soberanos americanos de médio/longo prazo (Treasuries de 7–10 anos, via ETF IEF)",
-    "Criptoativo global negociado 24/7 em dólar"
-  ),
-  Moeda = c("BRL", "BRL", "BRL", "USD", "USD", "USD", "USD"),
-  row.names = NULL,
-  stringsAsFactors = FALSE
+    Ativo = c(
+        "CDI", "NTNB", "Bolsa_BR",
+        "SP500_ex_Mag7", "Mag7", "US_Bonds", "Bitcoin"
+    ),
+    Descricao = c(
+        "Renda fixa pós-fixada soberana brasileira de curto prazo (referência de caixa local)",
+        "Títulos públicos brasileiros indexados à inflação — IMA-B até mai/2023 e cesta Tesouro IPCA+ 4–12 anos depois",
+        "Ações brasileiras (índice Ibovespa)",
+        "S&P 500 excluindo as 7 gigantes de tecnologia (criado para eliminar sobreposição com Mag7)",
+        "Cesta ponderada por valor de mercado de Apple, Microsoft, Alphabet, Amazon, Nvidia, Meta e Tesla",
+        "Títulos soberanos americanos de médio/longo prazo (Treasuries de 7–10 anos, via ETF IEF)",
+        "Criptoativo global negociado 24/7 em dólar"
+    ),
+    Moeda = c("BRL", "BRL", "BRL", "USD", "USD", "USD", "USD"),
+    row.names = NULL,
+    stringsAsFactors = FALSE
 )
 
 knitr::kable(
-  univ_df,
-  row.names = FALSE,
-  col.names = c("Ativo", "O que representa", "Moeda original"),
-  align = c("l", "l", "c"),
-  caption = "Universo dos 7 ativos analisados (todos convertidos para USD Real na janela 2014-10 a 2026-10)."
+    univ_df,
+    row.names = FALSE,
+    col.names = c("Ativo", "O que representa", "Moeda original"),
+    align = c("l", "l", "c"),
+    caption = "Universo dos 7 ativos analisados (todos convertidos para USD Real na janela 2014-10 a 2026-10)."
 )
 ```
 
@@ -91,10 +91,10 @@ knitr::kable(
 
 ### Por que o Caminho Purista em USD Real?
 
-Na formulação original de Black e Litterman (1992), o ponto de partida (*prior* de equilíbrio) deriva do CAPM global quando os ativos são ponderados pelo seu **valor de mercado (*Market Cap*)** no numerário do investidor global representativo (**USD**):
+Na formulação original de Black e Litterman (1992), o ponto de partida (*prior* de equilíbrio) deriva do CAPM global quando os ativos são ponderados pelo seu **valor de mercado (*Market Cap*)** na unidade de conta do investidor global representativo (**USD**):
 
-* **Coerência entre *Market Cap* global e numerário (USD Real):** como a carteira de mercado mundial é majoritariamente global (~97,6% em dólar e ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, `CDI` e `NTNB` carregam naturalmente a volatilidade do câmbio real BRL/USD e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o equilíbrio gera **prêmios positivos e economicamente coerentes** para os 7 ativos, sem escolhas arbitrárias de pesos Brasil/Exterior no ponto de partida.
-* **Separação limpa entre mercado e vida pessoal:** nesta etapa o modelo captura apenas prêmios de risco globais e opiniões de mercado. Na etapa seguinte (**Personal ALM**), ao incluir o consumo em reais e a renda local sob o mesmo numerário em dólar real, a alocação doméstica em renda fixa brasileira surgirá naturalmente da proteção do custo de vida — e não de uma distorção no ponto de partida.
+* **Coerência entre *Market Cap* global e unidade de conta (USD Real):** como a carteira de mercado mundial é majoritariamente global (~97,6% em dólar e ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, `CDI` e `NTNB` carregam naturalmente a volatilidade do câmbio real BRL/USD e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o equilíbrio gera **prêmios positivos e economicamente coerentes** para os 7 ativos, sem escolhas arbitrárias de pesos Brasil/Exterior no ponto de partida.
+* **Separação limpa entre mercado e vida pessoal:** nesta etapa o modelo captura apenas prêmios de risco globais e opiniões de mercado. Na etapa seguinte (**Personal ALM**), ao incluir o consumo em reais e a renda local sob a mesma unidade de conta em dólar real, a alocação doméstica em renda fixa brasileira surgirá naturalmente da proteção do custo de vida — e não de uma distorção no ponto de partida.
 
 ### Retornos de Equilíbrio Implícitos
 
@@ -114,33 +114,33 @@ Na tabela abaixo, a coluna **`Contrib. Risco`** mostra quanto da volatilidade to
 
 ```{r tbl-premissas-wm}
 df_wm <- data.frame(
-  Ativo            = ativos,
-  Market_Cap_Tri   = sprintf("%.2f", resultados_bl$market_caps_usd$Market_Cap_USD / 1e12),
-  Peso_Equilibrio  = percent(unname(as.numeric(resultados_bl$w_m)), accuracy = 0.01),
-  Contrib_Risco    = percent(unname(as.numeric(resultados_bl$risk_contributions_wm)), accuracy = 0.01),
-  Vol_USD_Real_aa  = percent(unname(sqrt(diag(resultados_bl$Sigma))), accuracy = 0.01),
-  Pi_Excesso_aa    = percent(unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
-  Pi_Total_Real_aa = percent(resultados_bl$rf_real_usd + unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
-  row.names        = NULL,
-  stringsAsFactors = FALSE
+    Ativo            = ativos,
+    Market_Cap_Tri   = sprintf("%.2f", resultados_bl$market_caps_usd$Market_Cap_USD / 1e12),
+    Peso_Equilibrio  = percent(unname(as.numeric(resultados_bl$w_m)), accuracy = 0.01),
+    Contrib_Risco    = percent(unname(as.numeric(resultados_bl$risk_contributions_wm)), accuracy = 0.01),
+    Vol_USD_Real_aa  = percent(unname(sqrt(diag(resultados_bl$Sigma))), accuracy = 0.01),
+    Pi_Excesso_aa    = percent(unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
+    Pi_Total_Real_aa = percent(resultados_bl$rf_real_usd + unname(as.numeric(resultados_bl$Pi)), accuracy = 0.01),
+    row.names        = NULL,
+    stringsAsFactors = FALSE
 )
 knitr::kable(
-  df_wm,
-  row.names = FALSE,
-  col.names = c("Ativo", "Market Cap (US$ Tri)", "Peso Market Cap (w_m)", "Contrib. Risco", "Vol USD Real (Σ)", "Ret. Equilíbrio Exc. (Π)", "Ret. Equilíbrio (CPI+)"),
-  align = c("l", "r", "r", "r", "r", "r", "r"),
-  caption = "Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+."
+    df_wm,
+    row.names = FALSE,
+    col.names = c("Ativo", "Market Cap (US$ Tri)", "Peso Market Cap (w_m)", "Contrib. Risco", "Vol USD Real (Σ)", "Ret. Equilíbrio Exc. (Π)", "Ret. Equilíbrio (CPI+)"),
+    align = c("l", "r", "r", "r", "r", "r", "r"),
+    caption = "Benchmark global por Market Cap (w_m) e retornos de equilíbrio implícitos em excesso e em CPI+."
 )
 ```
 
-**Pontos para destacar em sala:**
+**Pontos de Destaque:**
 
 * **Capital vs. Contribuição ao Risco:** `US_Bonds` representa **`r fmt_pct(resultados_bl$w_m["US_Bonds"], 0.1)`** do *Market Cap* global, mas responde por apenas **`r fmt_pct(resultados_bl$risk_contributions_wm["US_Bonds"], 0.1)`** do risco da carteira de mercado. Já a dupla americana `SP500_ex_Mag7` (**`r fmt_pct(resultados_bl$w_m["SP500_ex_Mag7"], 0.1)`**) e `Mag7` (**`r fmt_pct(resultados_bl$w_m["Mag7"], 0.1)`**) soma **`r fmt_pct(resultados_bl$w_m["SP500_ex_Mag7"] + resultados_bl$w_m["Mag7"], 0.1)`** do capital e **`r fmt_pct(resultados_bl$risk_contributions_wm["SP500_ex_Mag7"] + resultados_bl$risk_contributions_wm["Mag7"], 0.1)`** de todo o risco global.
 * **Prêmios coerentes para os 7 ativos:** o bloco brasileiro soma apenas **`r fmt_pct(sum(resultados_bl$w_m[c("CDI", "NTNB", "Bolsa_BR")]), 0.1)`** do *Market Cap* mundial — mas em USD Real, todos os ativos exibem retornos de equilíbrio ($\Pi$) positivos e crescentes com risco, indo de **`r fmt_pct(resultados_bl$Pi["CDI"], 0.01)`** (`CDI`) até **`r fmt_pct(resultados_bl$Pi["Bitcoin"], 0.01)`** (`Bitcoin`).
 
 ---
 
-## *Views* do Comitê ($P, Q, \Omega$) e Retornos Posteriores ($\mu_{\text{BL}}, \Sigma_{\text{BL}}$)
+## *Views* do Comitê ($P, Q, \Omega$) e Posterior Returns ($\mu_{\text{BL}}, \Sigma_{\text{BL}}$)
 
 ### Especificação das *Views* ($P$, $Q$ e $\Omega$ sob Idzorek)
 
@@ -170,43 +170,43 @@ As duas tabelas abaixo numeram as *views* de **1 a 4** (por exemplo, a **View 2*
 ```{r tbl-pick-matrix}
 v_obj <- resultados_bl$views
 p_df <- as.data.frame(v_obj$P, row.names = NULL) |>
-  mutate(
-    `Nº` = seq_along(v_obj$view_names),
-    View = v_obj$view_names,
-    .before = 1L
-  ) |>
-  mutate(
-    `Q (Excesso)` = percent(v_obj$Q, accuracy = 0.01)
-  )
+    mutate(
+        `Nº` = seq_along(v_obj$view_names),
+        View = v_obj$view_names,
+        .before = 1L
+    ) |>
+    mutate(
+        `Q (Excesso)` = percent(v_obj$Q, accuracy = 0.01)
+    )
 knitr::kable(
-  p_df,
-  row.names = FALSE,
-  digits = 1,
-  align = c("c", "l", rep("r", ncol(v_obj$P) + 1L)),
-  caption = "Pick matrix P (linhas = views numeradas de 1 a 4, colunas = ativos) e vetor de retornos esperados Q."
+    p_df,
+    row.names = FALSE,
+    digits = 1,
+    align = c("c", "l", rep("r", ncol(v_obj$P) + 1L)),
+    caption = "Pick matrix P (linhas = views numeradas de 1 a 4, colunas = ativos) e vetor de retornos esperados Q."
 )
 ```
 
 ```{r tbl-views}
 pi_view_eq <- as.numeric(v_obj$P %*% resultados_bl$Pi)
 df_views <- data.frame(
-  Num              = seq_along(v_obj$view_names),
-  View             = v_obj$view_names,
-  Descricao        = v_obj$descriptions,
-  Eq_PPi           = percent(pi_view_eq, accuracy = 0.01),
-  Q_Excesso        = percent(v_obj$Q, accuracy = 0.01),
-  Confianca_Idz    = percent(v_obj$confidences, accuracy = 1),
-  Desvio_Omega_Idz = percent(unname(sqrt(diag(resultados_bl$Omega_id))), accuracy = 0.01),
-  Desvio_Omega_HL  = percent(unname(sqrt(diag(resultados_bl$Omega_hl))), accuracy = 0.01),
-  row.names        = NULL,
-  stringsAsFactors = FALSE
+    Num              = seq_along(v_obj$view_names),
+    View             = v_obj$view_names,
+    Descricao        = v_obj$descriptions,
+    Eq_PPi           = percent(pi_view_eq, accuracy = 0.01),
+    Q_Excesso        = percent(v_obj$Q, accuracy = 0.01),
+    Confianca_Idz    = percent(v_obj$confidences, accuracy = 1),
+    Desvio_Omega_Idz = percent(unname(sqrt(diag(resultados_bl$Omega_id))), accuracy = 0.01),
+    Desvio_Omega_HL  = percent(unname(sqrt(diag(resultados_bl$Omega_hl))), accuracy = 0.01),
+    row.names        = NULL,
+    stringsAsFactors = FALSE
 )
 knitr::kable(
-  df_views,
-  row.names = FALSE,
-  col.names = c("Nº", "View", "Descrição", "Equilíbrio (P Π)", "Q (Excesso)", "Confiança (c_k)", "σ(Ω) Idzorek", "σ(Ω) He-Litterman"),
-  align = c("c", "l", "l", "r", "r", "r", "r", "r"),
-  caption = "Resumo econômico das 4 views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω."
+    df_views,
+    row.names = FALSE,
+    col.names = c("Nº", "View", "Descrição", "Equilíbrio (P Π)", "Q (Excesso)", "Confiança (c_k)", "σ(Ω) Idzorek", "σ(Ω) He-Litterman"),
+    align = c("c", "l", "l", "r", "r", "r", "r", "r"),
+    caption = "Resumo econômico das 4 views, referência de equilíbrio (P Π) e desvio-padrão de incerteza em Ω."
 )
 ```
 
@@ -221,56 +221,58 @@ $$\Sigma_{\text{BL}} = \Sigma + \left[ (\tau \Sigma)^{-1} + P^\top \Omega^{-1} P
 
 ```{r fig-pi-vs-bl, fig.height=4.4, fig.width=9.0}
 ret_plot_df <- resultados_bl$tabela_retornos |>
-  select(
-    Ativo,
-    `Equilíbrio (Π)`    = Pi_Total_Real,
-    `BL (Idzorek)`      = Mu_BL_Idz_Real,
-    `BL (He-Litterman)` = Mu_BL_HL_Real
-  ) |>
-  pivot_longer(-Ativo, names_to = "Modelo", values_to = "Retorno_Real") |>
-  mutate(
-    Ativo = factor(Ativo, levels = ativos),
-    Modelo = factor(Modelo, levels = c("Equilíbrio (Π)", "BL (Idzorek)", "BL (He-Litterman)"))
-  )
+    select(
+        Ativo,
+        `Equilíbrio (Π)`    = Pi_Total_Real,
+        `BL (Idzorek)`      = Mu_BL_Idz_Real,
+        `BL (He-Litterman)` = Mu_BL_HL_Real
+    ) |>
+    pivot_longer(-Ativo, names_to = "Modelo", values_to = "Retorno_Real") |>
+    mutate(
+        Ativo = factor(Ativo, levels = ativos),
+        Modelo = factor(Modelo, levels = c("Equilíbrio (Π)", "BL (Idzorek)", "BL (He-Litterman)"))
+    )
 
 ggplot(ret_plot_df, aes(x = Ativo, y = Retorno_Real, fill = Modelo)) +
-  geom_col(position = position_dodge(width = 0.78), width = 0.7) +
-  geom_hline(yintercept = resultados_bl$rf_real_usd, linetype = "dashed", color = "#58595b") +
-  annotate("text", x = 0.6, y = resultados_bl$rf_real_usd + 0.003,
-           label = paste0("rf Real USD = ", percent(resultados_bl$rf_real_usd, 0.1)),
-           hjust = 0, size = 3.2, color = "#58595b") +
-  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
-  scale_fill_manual(values = c("#8594bc", "#003b77", "#308155")) +
-  labs(
-    title = "Retornos Reais Esperados em USD (CPI+ a.a.): Equilíbrio (Market Cap) vs. Black-Litterman",
-    x = NULL, y = "Retorno Real Esperado em USD (a.a.)", fill = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "top", axis.text.x = element_text(angle = 20, hjust = 1))
+    geom_col(position = position_dodge(width = 0.78), width = 0.7) +
+    geom_hline(yintercept = resultados_bl$rf_real_usd, linetype = "dashed", color = "#58595b") +
+    annotate("text",
+        x = 0.6, y = resultados_bl$rf_real_usd + 0.003,
+        label = paste0("rf Real USD = ", percent(resultados_bl$rf_real_usd, 0.1)),
+        hjust = 0, size = 3.2, color = "#58595b"
+    ) +
+    scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+    scale_fill_manual(values = c("#8594bc", "#003b77", "#308155")) +
+    labs(
+        title = "Retornos Reais Esperados em USD (CPI+ a.a.): Equilíbrio (Market Cap) vs. Black-Litterman",
+        x = NULL, y = "Retorno Real Esperado em USD (a.a.)", fill = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "top", axis.text.x = element_text(angle = 20, hjust = 1))
 ```
 
 ```{r tbl-retornos-completos}
 is_idz <- identical(resultados_bl$omega_method, "idzorek")
 tbl_ret <- resultados_bl$tabela_retornos |>
-  transmute(
-    Ativo,
-    `Equilíbrio Exc. (Π)` = percent(Pi_Excesso, 0.01),
-    `Posterior Idz. Exc.` = percent(Mu_BL_Idz_Excesso, 0.01),
-    `Posterior HL Exc.`   = percent(Mu_BL_HL_Excesso, 0.01),
-    `Equilíbrio (CPI+)`   = percent(Pi_Total_Real, 0.01),
-    `Posterior (CPI+)`    = percent(if (is_idz) Mu_BL_Idz_Real else Mu_BL_HL_Real, 0.01),
-    `Equiv. IPCA+ (ref.)` = percent(Mu_BL_Equiv_IPCA, 0.01),
-    `Vol Amostral (Σ)`    = percent(Vol_Amostral_aa, 0.01),
-    `Vol Post. (Σ_BL)`    = percent(Vol_Posterior_aa, 0.01)
-  )
+    transmute(
+        Ativo,
+        `Equilíbrio Exc. (Π)` = percent(Pi_Excesso, 0.01),
+        `Posterior Idz. Exc.` = percent(Mu_BL_Idz_Excesso, 0.01),
+        `Posterior HL Exc.`   = percent(Mu_BL_HL_Excesso, 0.01),
+        `Equilíbrio (CPI+)`   = percent(Pi_Total_Real, 0.01),
+        `Posterior (CPI+)`    = percent(if (is_idz) Mu_BL_Idz_Real else Mu_BL_HL_Real, 0.01),
+        `Equiv. IPCA+ (ref.)` = percent(Mu_BL_Equiv_IPCA, 0.01),
+        `Vol Amostral (Σ)`    = percent(Vol_Amostral_aa, 0.01),
+        `Vol Post. (Σ_BL)`    = percent(Vol_Posterior_aa, 0.01)
+    )
 knitr::kable(
-  tbl_ret,
-  row.names = FALSE,
-  align = c("l", rep("r", 8)),
-  caption = sprintf(
-    "Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: %s), coluna auxiliar equivalente em IPCA+ (CDI real = %.1f%%) e volatilidades.",
-    resultados_bl$omega_method, resultados_bl$rf_real_brl_ref * 100
-  )
+    tbl_ret,
+    row.names = FALSE,
+    align = c("l", rep("r", 8)),
+    caption = sprintf(
+        "Retornos esperados em USD Real (equilíbrio vs. posterior em excesso e em CPI+ pelo método principal: %s), coluna auxiliar equivalente em IPCA+ (CDI real = %.1f%%) e volatilidades.",
+        resultados_bl$omega_method, resultados_bl$rf_real_brl_ref * 100
+    )
 )
 ```
 
@@ -279,7 +281,7 @@ knitr::kable(
 **O que observar nesta tabela em sala:**
 
 * **Efeito *spillover* das correlações:** mesmo sem nenhuma *view* direta sobre `Bitcoin`, seu retorno posterior em excesso sobe de **`r fmt_pct(resultados_bl$Pi["Bitcoin"], 0.01)`** para **`r fmt_pct(resultados_bl$post_main$mu_bl["Bitcoin"], 0.01)`** pela correlação com os demais ativos de risco — e `CDI` sobe de **`r fmt_pct(resultados_bl$Pi["CDI"], 0.01)`** para **`r fmt_pct(resultados_bl$post_main$mu_bl["CDI"], 0.01)`**.
-* **Idzorek vs. He-Litterman:** como He-Litterman equivale a fixar $c_k = 50\%$ em todas as *views*, Idzorek puxa com mais força as *views* locais de alta convicção (`NTNB - CDI` em **`r fmt_pct(resultados_bl$views$confidences[1], 0)`**) e suaviza a *view* global mais incerta (`Mag7 - SP500_ex_Mag7` em **`r fmt_pct(resultados_bl$views$confidences[2], 0)`**).
+* **Idzorek vs. He-Litterman:** como He-Litterman equivale a fixar $c_k = 50\%$ em todas as *views*, Idzorek puxa com mais força as *views* locais de alta convicção (`NTNB - CDI` em **`r fmt_pct(resultados_bl$views$confidences[1], 1)`**) e suaviza a *view* global mais incerta (`Mag7 - SP500_ex_Mag7` em **`r fmt_pct(resultados_bl$views$confidences[2], 1)`**).
 
 ---
 
@@ -303,42 +305,46 @@ Comparamos abaixo as 4 carteiras (usando **`r resultados_bl$omega_method`** como
 
 ```{r fig-pesos-carteiras, fig.height=4.6, fig.width=9.2}
 pesos_long <- resultados_bl$pesos_df |>
-  pivot_longer(-Carteira, names_to = "Ativo", values_to = "Peso") |>
-  mutate(
-    Ativo = factor(Ativo, levels = ativos),
-    Carteira = factor(Carteira, levels = resultados_bl$pesos_df$Carteira)
-  )
+    pivot_longer(-Carteira, names_to = "Ativo", values_to = "Peso") |>
+    mutate(
+        Ativo = factor(Ativo, levels = ativos),
+        Carteira = factor(Carteira, levels = resultados_bl$pesos_df$Carteira)
+    )
 
 ggplot(pesos_long, aes(x = Carteira, y = Peso, fill = Ativo)) +
-  geom_col(position = position_dodge(width = 0.8), width = 0.72) +
-  scale_y_continuous(labels = percent_format(accuracy = 1)) +
-  scale_fill_manual(values = BBM_PALETTE) +
-  labs(
-    title = bquote("Alocação Ótima por Estratégia (Black-Litterman Purista em USD Real, Sem ALM)"),
-    x = NULL, y = "Peso na Carteira (%)", fill = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "bottom", axis.text.x = element_text(angle = 15, hjust = 1))
+    geom_col(position = position_dodge(width = 0.8), width = 0.72) +
+    scale_y_continuous(labels = percent_format(accuracy = 1)) +
+    scale_fill_manual(values = BBM_PALETTE) +
+    labs(
+        title = bquote("Alocação Ótima por Estratégia (Black-Litterman Purista em USD Real, Sem ALM)"),
+        x = NULL, y = "Peso na Carteira (%)", fill = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "bottom", axis.text.x = element_text(angle = 15, hjust = 1))
 ```
 
 ```{r tbl-pesos-e-metricas}
 tbl_p <- resultados_bl$pesos_df |>
-  mutate(across(-Carteira, ~ percent(.x, accuracy = 0.1)))
-knitr::kable(tbl_p, row.names = FALSE, align = c("l", rep("r", length(ativos))),
-             caption = "Pesos ótimos (%) em cada carteira de referência.")
+    mutate(across(-Carteira, ~ percent(.x, accuracy = 0.1)))
+knitr::kable(tbl_p,
+    row.names = FALSE, align = c("l", rep("r", length(ativos))),
+    caption = "Pesos ótimos (%) em cada carteira de referência."
+)
 
 tbl_met <- resultados_bl$metricas_df |>
-  transmute(
-    Carteira,
-    `Ret. Excesso (a.a.)` = percent(Retorno_Excesso_aa, 0.01),
-    `Ret. Real (CPI+)`    = percent(Retorno_Real_aa, 0.01),
-    `Volatilidade (a.a.)` = percent(Volatilidade_aa, 0.01),
-    `Sharpe Real (USD)`   = sprintf("%.3f", Sharpe_Real),
-    `Peso Máx`            = percent(Peso_Max, 0.1),
-    `Peso Mín`            = percent(Peso_Min, 0.1)
-  )
-knitr::kable(tbl_met, row.names = FALSE, align = c("l", rep("r", 6)),
-             caption = "Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal).")
+    transmute(
+        Carteira,
+        `Ret. Excesso (a.a.)` = percent(Retorno_Excesso_aa, 0.01),
+        `Ret. Real (CPI+)`    = percent(Retorno_Real_aa, 0.01),
+        `Volatilidade (a.a.)` = percent(Volatilidade_aa, 0.01),
+        `Sharpe Real (USD)`   = sprintf("%.3f", Sharpe_Real),
+        `Peso Máx`            = percent(Peso_Max, 0.1),
+        `Peso Mín`            = percent(Peso_Min, 0.1)
+    )
+knitr::kable(tbl_met,
+    row.names = FALSE, align = c("l", rep("r", 6)),
+    caption = "Desempenho esperado em USD Real (avaliado sob μ_BL e Σ_BL do modelo principal)."
+)
 ```
 
 Observe o resultado conceitualmente cristalino: antes de considerarmos qualquer passivo pessoal em reais, a carteira `BL_LongOnly` mantém cerca de **`r fmt_pct(sum(resultados_bl$carteiras$BL_LongOnly[c("SP500_ex_Mag7", "Mag7", "US_Bonds", "Bitcoin")]), 0.1)`** no bloco internacional/global e aloca a parcela local em **`Bolsa_BR` (`r fmt_pct(resultados_bl$carteiras$BL_LongOnly["Bolsa_BR"], 0.1)`)** e **`NTNB` (`r fmt_pct(resultados_bl$carteiras$BL_LongOnly["NTNB"], 0.1)`)** — estritamente pelo prêmio de *valuation* e carrego expressos nas *views* (`Bolsa_BR - CDI` = `r formatC(resultados_bl$views$Q[3] * 100, format = "f", digits = 2, flag = "+", decimal.mark = ",")`% e `NTNB - CDI` = `r formatC(resultados_bl$views$Q[1] * 100, format = "f", digits = 2, flag = "+", decimal.mark = ",")`%).
@@ -353,37 +359,37 @@ Variamos $Q_2 = \mathbb{E}[r_{\text{Mag7}} - r_{\text{SP500\_ex\_Mag7}}]$ de `-4
 
 ```{r fig-sens-q, fig.height=5.2, fig.width=8.8}
 q_df <- resultados_bl$sensibilidade_Q |>
-  filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
-  select(Q2, Ativo, `Retorno Posterior (Excesso)` = Mu_BL_Excesso, `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
-  pivot_longer(-c(Q2, Ativo), names_to = "Metrica", values_to = "Valor")
+    filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
+    select(Q2, Ativo, `Retorno Posterior (Excesso)` = Mu_BL_Excesso, `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
+    pivot_longer(-c(Q2, Ativo), names_to = "Metrica", values_to = "Valor")
 
 q_eq <- unname(resultados_bl$Pi["Mag7"] - resultados_bl$Pi["SP500_ex_Mag7"])
 eq_pts <- data.frame(
-  Q2 = q_eq,
-  Ativo = c("Mag7", "SP500_ex_Mag7", "Mag7", "SP500_ex_Mag7"),
-  Metrica = rep(c("Retorno Posterior (Excesso)", "Peso Ótimo (Long-Only)"), each = 2),
-  Valor = unname(c(
-    resultados_bl$Pi["Mag7"], resultados_bl$Pi["SP500_ex_Mag7"],
-    resultados_bl$w_m["Mag7"], resultados_bl$w_m["SP500_ex_Mag7"]
-  ))
+    Q2 = q_eq,
+    Ativo = c("Mag7", "SP500_ex_Mag7", "Mag7", "SP500_ex_Mag7"),
+    Metrica = rep(c("Retorno Posterior (Excesso)", "Peso Ótimo (Long-Only)"), each = 2),
+    Valor = unname(c(
+        resultados_bl$Pi["Mag7"], resultados_bl$Pi["SP500_ex_Mag7"],
+        resultados_bl$w_m["Mag7"], resultados_bl$w_m["SP500_ex_Mag7"]
+    ))
 )
 
 ggplot(q_df, aes(x = Q2, y = Valor, color = Ativo)) +
-  geom_line(linewidth = 1) +
-  geom_point(size = 2) +
-  geom_point(data = eq_pts, aes(x = Q2, y = Valor, color = Ativo), shape = 4, size = 3.5, stroke = 1.2) +
-  geom_vline(xintercept = resultados_bl$views$Q[2], linetype = "dashed", color = "#58595b") +
-  facet_wrap(~ Metrica, ncol = 1, scales = "free_y") +
-  scale_x_continuous(labels = percent_format(accuracy = 1)) +
-  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
-  scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
-  labs(
-    title = bquote("Sensibilidade à View Relativa" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"),
-    subtitle = bquote("Linha tracejada =" ~ Q[2] ~ "do cenário base; X = ponto implícito de equilíbrio (" * Pi * "," ~ w[m] * ")"),
-    x = bquote("Spread esperado" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"), y = NULL, color = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "top")
+    geom_line(linewidth = 1) +
+    geom_point(size = 2) +
+    geom_point(data = eq_pts, aes(x = Q2, y = Valor, color = Ativo), shape = 4, size = 3.5, stroke = 1.2) +
+    geom_vline(xintercept = resultados_bl$views$Q[2], linetype = "dashed", color = "#58595b") +
+    facet_wrap(~Metrica, ncol = 1, scales = "free_y") +
+    scale_x_continuous(labels = percent_format(accuracy = 1)) +
+    scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+    scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
+    labs(
+        title = bquote("Sensibilidade à View Relativa" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"),
+        subtitle = bquote("Linha tracejada =" ~ Q[2] ~ "do cenário base; X = ponto implícito de equilíbrio (" * Pi * "," ~ w[m] * ")"),
+        x = bquote("Spread esperado" ~ Q[2] ~ "(Mag7 - SP500_ex_Mag7)"), y = NULL, color = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "top")
 ```
 
 ### Sensibilidade à Confiança ($c_2$) na *View* 2 (`Mag7` vs. `SP500_ex_Mag7`)
@@ -392,31 +398,32 @@ Mantendo o *spread* esperado fixo em $Q_2 =$ **`r formatC(resultados_bl$views$Q[
 
 ```{r fig-sens-incerteza, fig.height=5.2, fig.width=8.8}
 inc_df <- resultados_bl$sensibilidade_incerteza |>
-  filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
-  select(Confianca_c2, Ativo,
-         `Retorno Posterior (Excesso)` = Mu_BL_Excesso,
-         `Peso Ótimo (Long-Only)` = Peso_LongOnly) |>
-  pivot_longer(-c(Confianca_c2, Ativo), names_to = "Metrica", values_to = "Valor")
+    filter(Ativo %in% c("Mag7", "SP500_ex_Mag7")) |>
+    select(Confianca_c2, Ativo,
+        `Retorno Posterior (Excesso)` = Mu_BL_Excesso,
+        `Peso Ótimo (Long-Only)` = Peso_LongOnly
+    ) |>
+    pivot_longer(-c(Confianca_c2, Ativo), names_to = "Metrica", values_to = "Valor")
 
 c2_pct <- sprintf("%.0f%%", resultados_bl$views$confidences[2] * 100)
 q2_pct <- sprintf("%+.2f%% a.a.", resultados_bl$views$Q[2] * 100)
 
 ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
-  geom_line(linewidth = 1) +
-  geom_point(size = 2) +
-  geom_vline(xintercept = resultados_bl$views$confidences[2], linetype = "dashed", color = "#58595b") +
-  facet_wrap(~ Metrica, ncol = 1, scales = "free_y") +
-  scale_x_continuous(labels = percent_format(accuracy = 1)) +
-  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
-  scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
-  labs(
-    title = bquote("Sensibilidade à Confiança / Incerteza (" * c[2] * ") na View Mag7 - SP500_ex_Mag7"),
-    subtitle = bquote("Linha tracejada = confiança base (" * .(c2_pct) * ");" ~ Q[2] ~ "fixo em" ~ .(q2_pct)),
-    x = bquote("Confiança" ~ c[2] ~ "(menor" ~ c[2] ~ "= maior incerteza em" ~ Omega * ")"),
-    y = NULL, color = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "top")
+    geom_line(linewidth = 1) +
+    geom_point(size = 2) +
+    geom_vline(xintercept = resultados_bl$views$confidences[2], linetype = "dashed", color = "#58595b") +
+    facet_wrap(~Metrica, ncol = 1, scales = "free_y") +
+    scale_x_continuous(labels = percent_format(accuracy = 1)) +
+    scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+    scale_color_manual(values = BBM_PALETTE[c("Mag7", "SP500_ex_Mag7")]) +
+    labs(
+        title = bquote("Sensibilidade à Confiança / Incerteza (" * c[2] * ") na View Mag7 - SP500_ex_Mag7"),
+        subtitle = bquote("Linha tracejada = confiança base (" * .(c2_pct) * ");" ~ Q[2] ~ "fixo em" ~ .(q2_pct)),
+        x = bquote("Confiança" ~ c[2] ~ "(menor" ~ c[2] ~ "= maior incerteza em" ~ Omega * ")"),
+        y = NULL, color = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "top")
 ```
 
 ### Sensibilidade à Aversão ao Risco ($\delta$)
@@ -426,30 +433,34 @@ ggplot(inc_df, aes(x = Confianca_c2, y = Valor, color = Ativo)) +
 
 ```{r fig-sens-delta, fig.height=6.0, fig.width=9.0}
 d_inv_df <- resultados_bl$sens_delta_inv |>
-  transmute(delta, Ativo, Valor = Peso_LongOnly,
-            Painel = "A. Pesos Ótimos vs. Aversão ao Risco do Investidor (posterior fixo)")
+    transmute(delta, Ativo,
+        Valor = Peso_LongOnly,
+        Painel = "A. Pesos Ótimos vs. Aversão ao Risco do Investidor (posterior fixo)"
+    )
 
 d_mkt_df <- resultados_bl$sens_delta_mkt |>
-  transmute(delta, Ativo, Valor = Mu_BL_Excesso,
-            Painel = "B. Retorno Posterior (Excesso) vs. Aversão ao Risco de Equilíbrio")
+    transmute(delta, Ativo,
+        Valor = Mu_BL_Excesso,
+        Painel = "B. Retorno Posterior (Excesso) vs. Aversão ao Risco de Equilíbrio"
+    )
 
 d_plot <- bind_rows(d_inv_df, d_mkt_df) |>
-  mutate(Ativo = factor(Ativo, levels = ativos))
+    mutate(Ativo = factor(Ativo, levels = ativos))
 
 ggplot(d_plot, aes(x = delta, y = Valor, color = Ativo)) +
-  geom_line(linewidth = 0.95) +
-  geom_point(size = 1.8) +
-  geom_vline(xintercept = resultados_bl$delta, linetype = "dashed", color = "#58595b") +
-  facet_wrap(~ Painel, ncol = 1, scales = "free_y") +
-  scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
-  scale_color_manual(values = BBM_PALETTE) +
-  labs(
-    title = bquote("Sensibilidade ao Parâmetro de Aversão ao Risco (" * delta * ")"),
-    subtitle = bquote("Linha tracejada =" ~ delta ~ "base (" * .(sprintf("%.1f", resultados_bl$delta)) * ")"),
-    x = bquote("Aversão ao risco (" * delta * ")"), y = NULL, color = NULL
-  ) +
-  theme_minimal(base_size = 11) +
-  theme(legend.position = "bottom")
+    geom_line(linewidth = 0.95) +
+    geom_point(size = 1.8) +
+    geom_vline(xintercept = resultados_bl$delta, linetype = "dashed", color = "#58595b") +
+    facet_wrap(~Painel, ncol = 1, scales = "free_y") +
+    scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
+    scale_color_manual(values = BBM_PALETTE) +
+    labs(
+        title = bquote("Sensibilidade ao Parâmetro de Aversão ao Risco (" * delta * ")"),
+        subtitle = bquote("Linha tracejada =" ~ delta ~ "base (" * .(sprintf("%.1f", resultados_bl$delta)) * ")"),
+        x = bquote("Aversão ao risco (" * delta * ")"), y = NULL, color = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(legend.position = "bottom")
 ```
 
 ---
@@ -462,39 +473,39 @@ Com esta etapa concluímos o **motor de mercado puro**: temos os retornos espera
 
 ```{r tbl-glossario-bl}
 glossario_bl <- data.frame(
-  Simbolo = c(
-    "$r_f$", "$\\Sigma$", "$w_m$", "$\\delta$", "$\\Pi$", "$\\tau$",
-    "$P$", "$Q$", "$c_k$", "$\\Omega$", "$\\mu_{\\text{BL}},\\, \\Sigma_{\\text{BL}}$"
-  ),
-  Nome = c(
-    "Taxa livre de risco real", "Matriz de covariância", "Pesos de mercado",
-    "Aversão ao risco", "Retornos de equilíbrio", "Escala de incerteza do prior",
-    "Pick matrix", "Vetor de views", "Confiança (Idzorek)",
-    "Incerteza das views", "Posterior Black-Litterman"
-  ),
-  Significado = c(
-    "Juro real prospectivo base em USD (2,00% a.a., referência do CPI+)",
-    "Volatilidades e correlações anualizadas dos 7 ativos em USD Real",
-    "Participação de cada ativo no Market Cap global oficial em USD",
-    "Quanto retorno extra o mercado exige por unidade de variância",
-    "Retornos em excesso ao juro real USD que tornam w_m ótimo (delta * Sigma * w_m)",
-    "Controla o quão confiante estamos no equilíbrio (Sigma_0 = tau * Sigma)",
-    "Matriz k x n que aponta quais ativos entram em cada view (+1, -1 ou 0)",
-    "Retorno ou spread esperado em excesso pelo comitê para cada view",
-    "Grau de convicção em cada view entre 0% e 100% (50% = He-Litterman)",
-    "Matriz diagonal k x k com a variância do erro em torno das views",
-    "Retornos esperados e covariância preditiva que alimentam as carteiras ótimas"
-  ),
-  row.names = NULL,
-  stringsAsFactors = FALSE
+    Simbolo = c(
+        "$r_f$", "$\\Sigma$", "$w_m$", "$\\delta$", "$\\Pi$", "$\\tau$",
+        "$P$", "$Q$", "$c_k$", "$\\Omega$", "$\\mu_{\\text{BL}},\\, \\Sigma_{\\text{BL}}$"
+    ),
+    Nome = c(
+        "Taxa livre de risco real", "Matriz de covariância", "Pesos de mercado",
+        "Aversão ao risco", "Retornos de equilíbrio", "Escala de incerteza do prior",
+        "Pick matrix", "Vetor de views", "Confiança (Idzorek)",
+        "Incerteza das views", "Posterior Black-Litterman"
+    ),
+    Significado = c(
+        "Juro real prospectivo base em USD (2,00% a.a., referência do CPI+)",
+        "Volatilidades e correlações anualizadas dos 7 ativos em USD Real",
+        "Participação de cada ativo no Market Cap global oficial em USD",
+        "Quanto retorno extra o mercado exige por unidade de variância",
+        "Retornos em excesso ao juro real USD que tornam w_m ótimo (delta * Sigma * w_m)",
+        "Controla o quão confiante estamos no equilíbrio (Sigma_0 = tau * Sigma)",
+        "Matriz k x n que aponta quais ativos entram em cada view (+1, -1 ou 0)",
+        "Retorno ou spread esperado em excesso pelo comitê para cada view",
+        "Grau de convicção em cada view entre 0% e 100% (50% = He-Litterman)",
+        "Matriz diagonal k x k com a variância do erro em torno das views",
+        "Retornos esperados e covariância preditiva que alimentam as carteiras ótimas"
+    ),
+    row.names = NULL,
+    stringsAsFactors = FALSE
 )
 
 knitr::kable(
-  glossario_bl,
-  row.names = FALSE,
-  col.names = c("Símbolo", "Nome", "Significado Econômico / Papel no Modelo"),
-  align = c("c", "l", "l"),
-  escape = FALSE,
-  caption = "Glossário de consulta rápida dos símbolos usados neste relatório."
+    glossario_bl,
+    row.names = FALSE,
+    col.names = c("Símbolo", "Nome", "Significado Econômico / Papel no Modelo"),
+    align = c("c", "l", "l"),
+    escape = FALSE,
+    caption = "Glossário de consulta rápida dos símbolos usados neste relatório."
 )
 ```

@@ -2318,7 +2318,7 @@ window.Quarto = {
   <li><a href="#por-que-o-caminho-purista-em-usd-real" id="toc-por-que-o-caminho-purista-em-usd-real" class="nav-link" data-scroll-target="#por-que-o-caminho-purista-em-usd-real"><span class="header-section-number">2.1</span> Por que o Caminho Purista em USD Real?</a></li>
   <li><a href="#retornos-de-equilíbrio-implícitos" id="toc-retornos-de-equilíbrio-implícitos" class="nav-link" data-scroll-target="#retornos-de-equilíbrio-implícitos"><span class="header-section-number">2.2</span> Retornos de Equilíbrio Implícitos</a></li>
   </ul></li>
-  <li><a href="#views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl" id="toc-views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl" class="nav-link" data-scroll-target="#views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl"><span class="header-section-number">3</span> <em>Views</em> do Comitê (<span class="math inline">\(P, Q, \Omega\)</span>) e Retornos Posteriores (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</a>
+  <li><a href="#views-do-comitê-p-q-omega-e-posterior-returns-mu_textbl-sigma_textbl" id="toc-views-do-comitê-p-q-omega-e-posterior-returns-mu_textbl-sigma_textbl" class="nav-link" data-scroll-target="#views-do-comitê-p-q-omega-e-posterior-returns-mu_textbl-sigma_textbl"><span class="header-section-number">3</span> <em>Views</em> do Comitê (<span class="math inline">\(P, Q, \Omega\)</span>) e Posterior Returns (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</a>
   <ul class="collapse">
   <li><a href="#especificação-das-views-p-q-e-omega-sob-idzorek" id="toc-especificação-das-views-p-q-e-omega-sob-idzorek" class="nav-link" data-scroll-target="#especificação-das-views-p-q-e-omega-sob-idzorek"><span class="header-section-number">3.1</span> Especificação das <em>Views</em> (<span class="math inline">\(P\)</span>, <span class="math inline">\(Q\)</span> e <span class="math inline">\(\Omega\)</span> sob Idzorek)</a></li>
   <li><a href="#comparação-equilíbrio-pi-vs.-posterior-mu_textbl" id="toc-comparação-equilíbrio-pi-vs.-posterior-mu_textbl" class="nav-link" data-scroll-target="#comparação-equilíbrio-pi-vs.-posterior-mu_textbl"><span class="header-section-number">3.2</span> Comparação: Equilíbrio (<span class="math inline">\(\Pi\)</span>) vs. Posterior (<span class="math inline">\(\mu_{\text{BL}}\)</span>)</a></li>
@@ -2453,10 +2453,10 @@ Tabela 1: Universo dos 7 ativos analisados (todos convertidos para USD Real na 
 <h2 data-number="2" class="anchored" data-anchor-id="equilíbrio-global-por-market-cap-pi"><span class="header-section-number">2</span> Equilíbrio Global por <em>Market Cap</em> (<span class="math inline">\(\Pi\)</span>)</h2>
 <section id="por-que-o-caminho-purista-em-usd-real" class="level3" data-number="2.1">
 <h3 data-number="2.1" class="anchored" data-anchor-id="por-que-o-caminho-purista-em-usd-real"><span class="header-section-number">2.1</span> Por que o Caminho Purista em USD Real?</h3>
-<p>Na formulação original de Black e Litterman (1992), o ponto de partida (<em>prior</em> de equilíbrio) deriva do CAPM global quando os ativos são ponderados pelo seu <strong>valor de mercado (<em>Market Cap</em>)</strong> no numerário do investidor global representativo (<strong>USD</strong>):</p>
+<p>Na formulação original de Black e Litterman (1992), o ponto de partida (<em>prior</em> de equilíbrio) deriva do CAPM global quando os ativos são ponderados pelo seu <strong>valor de mercado (<em>Market Cap</em>)</strong> na unidade de conta do investidor global representativo (<strong>USD</strong>):</p>
 <ul>
-<li><strong>Coerência entre <em>Market Cap</em> global e numerário (USD Real):</strong> como a carteira de mercado mundial é majoritariamente global (~97,6% em dólar e ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, <code>CDI</code> e <code>NTNB</code> carregam naturalmente a volatilidade do câmbio real BRL/USD e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o equilíbrio gera <strong>prêmios positivos e economicamente coerentes</strong> para os 7 ativos, sem escolhas arbitrárias de pesos Brasil/Exterior no ponto de partida.</li>
-<li><strong>Separação limpa entre mercado e vida pessoal:</strong> nesta etapa o modelo captura apenas prêmios de risco globais e opiniões de mercado. Na etapa seguinte (<strong>Personal ALM</strong>), ao incluir o consumo em reais e a renda local sob o mesmo numerário em dólar real, a alocação doméstica em renda fixa brasileira surgirá naturalmente da proteção do custo de vida — e não de uma distorção no ponto de partida.</li>
+<li><strong>Coerência entre <em>Market Cap</em> global e unidade de conta (USD Real):</strong> como a carteira de mercado mundial é majoritariamente global (~97,6% em dólar e ativos internacionais), medi-la em USD Real coloca todos os ativos sob a mesma ótica de equilíbrio. Nessa métrica, <code>CDI</code> e <code>NTNB</code> carregam naturalmente a volatilidade do câmbio real BRL/USD e passam a apresentar correlação positiva com os demais ativos de risco em episódios globais de aversão a risco. Assim, o equilíbrio gera <strong>prêmios positivos e economicamente coerentes</strong> para os 7 ativos, sem escolhas arbitrárias de pesos Brasil/Exterior no ponto de partida.</li>
+<li><strong>Separação limpa entre mercado e vida pessoal:</strong> nesta etapa o modelo captura apenas prêmios de risco globais e opiniões de mercado. Na etapa seguinte (<strong>Personal ALM</strong>), ao incluir o consumo em reais e a renda local sob a mesma unidade de conta em dólar real, a alocação doméstica em renda fixa brasileira surgirá naturalmente da proteção do custo de vida — e não de uma distorção no ponto de partida.</li>
 </ul>
 </section>
 <section id="retornos-de-equilíbrio-implícitos" class="level3" data-number="2.2">
@@ -2571,7 +2571,7 @@ Tabela 2: Benchmark global por Market Cap (w_m) e retornos de equilíbrio impl�
 </figure>
 </div>
 </div>
-<p><strong>Pontos para destacar em sala:</strong></p>
+<p><strong>Pontos de Destaque:</strong></p>
 <ul>
 <li><strong>Capital vs. Contribuição ao Risco:</strong> <code>US_Bonds</code> representa <strong>26,5%</strong> do <em>Market Cap</em> global, mas responde por apenas <strong>4,6%</strong> do risco da carteira de mercado. Já a dupla americana <code>SP500_ex_Mag7</code> (<strong>47,1%</strong>) e <code>Mag7</code> (<strong>22,9%</strong>) soma <strong>70,0%</strong> do capital e <strong>90,8%</strong> de todo o risco global.</li>
 <li><strong>Prêmios coerentes para os 7 ativos:</strong> o bloco brasileiro soma apenas <strong>2,4%</strong> do <em>Market Cap</em> mundial — mas em USD Real, todos os ativos exibem retornos de equilíbrio (<span class="math inline">\(\Pi\)</span>) positivos e crescentes com risco, indo de <strong>1,32%</strong> (<code>CDI</code>) até <strong>8,78%</strong> (<code>Bitcoin</code>).</li>
@@ -2579,8 +2579,8 @@ Tabela 2: Benchmark global por Market Cap (w_m) e retornos de equilíbrio impl�
 <hr>
 </section>
 </section>
-<section id="views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl" class="level2" data-number="3">
-<h2 data-number="3" class="anchored" data-anchor-id="views-do-comitê-p-q-omega-e-retornos-posteriores-mu_textbl-sigma_textbl"><span class="header-section-number">3</span> <em>Views</em> do Comitê (<span class="math inline">\(P, Q, \Omega\)</span>) e Retornos Posteriores (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</h2>
+<section id="views-do-comitê-p-q-omega-e-posterior-returns-mu_textbl-sigma_textbl" class="level2" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="views-do-comitê-p-q-omega-e-posterior-returns-mu_textbl-sigma_textbl"><span class="header-section-number">3</span> <em>Views</em> do Comitê (<span class="math inline">\(P, Q, \Omega\)</span>) e Posterior Returns (<span class="math inline">\(\mu_{\text{BL}}, \Sigma_{\text{BL}}\)</span>)</h2>
 <section id="especificação-das-views-p-q-e-omega-sob-idzorek" class="level3" data-number="3.1">
 <h3 data-number="3.1" class="anchored" data-anchor-id="especificação-das-views-p-q-e-omega-sob-idzorek"><span class="header-section-number">3.1</span> Especificação das <em>Views</em> (<span class="math inline">\(P\)</span>, <span class="math inline">\(Q\)</span> e <span class="math inline">\(\Omega\)</span> sob Idzorek)</h3>
 <p>As visões subjetivas do comitê sobre os retornos esperados (em excesso ao juro real americano) são formalizadas pelo sistema linear estocástico:</p>
@@ -2910,7 +2910,7 @@ Tabela 5: Retornos esperados em USD Real (equilíbrio vs. posterior em excesso
 <p><strong>O que observar nesta tabela em sala:</strong></p>
 <ul>
 <li><strong>Efeito <em>spillover</em> das correlações:</strong> mesmo sem nenhuma <em>view</em> direta sobre <code>Bitcoin</code>, seu retorno posterior em excesso sobe de <strong>8,78%</strong> para <strong>10,29%</strong> pela correlação com os demais ativos de risco — e <code>CDI</code> sobe de <strong>1,32%</strong> para <strong>3,04%</strong>.</li>
-<li><strong>Idzorek vs. He-Litterman:</strong> como He-Litterman equivale a fixar <span class="math inline">\(c_k = 50\%\)</span> em todas as <em>views</em>, Idzorek puxa com mais força as <em>views</em> locais de alta convicção (<code>NTNB - CDI</code> em <strong>NA</strong>) e suaviza a <em>view</em> global mais incerta (<code>Mag7 - SP500_ex_Mag7</code> em <strong>NA</strong>).</li>
+<li><strong>Idzorek vs. He-Litterman:</strong> como He-Litterman equivale a fixar <span class="math inline">\(c_k = 50\%\)</span> em todas as <em>views</em>, Idzorek puxa com mais força as <em>views</em> locais de alta convicção (<code>NTNB - CDI</code> em <strong>80%</strong>) e suaviza a <em>view</em> global mais incerta (<code>Mag7 - SP500_ex_Mag7</code> em <strong>30%</strong>).</li>
 </ul>
 <hr>
 </section>
