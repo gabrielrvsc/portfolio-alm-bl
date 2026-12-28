@@ -360,7 +360,7 @@ knitr::kable(
 )
 ```
 
-**Pontos de atenção para destacar em sala:**
+**Pontos de atenção:**
 
 * No **Jovem Empreendedor**, o *Cash Bucket* ($E_0$) consome **`r fmt_pct(bal_val("jovem_empreendedor", "Frac_E0"), 0.1)`** do patrimônio inicial para atravessar os déficits dos anos 1 e 2 — sobram apenas **`R$ `r fmt_num(bal_val("jovem_empreendedor", "W_inv_BRL_Mi") * 1000, 2)`k`** investíveis, mas com um superávit futuro de **`R$ `r fmt_num(bal_val("jovem_empreendedor", "Superavit_S0_Mi"), 2)`M`** ($\delta_{\text{ef}}$ = **`r fmt_num(bal_val("jovem_empreendedor", "Delta_Efetivo"), 4)`**).
 * Compare os dois perfis de **40 anos**: ambos têm exatamente `W_fin = R$ 2,0M` e o mesmo passivo `L_0` = **`R$ `r fmt_num(bal_val("senior_clt", "L0_BRL_Mi"), 2)`M`** (`20k → 12k/mês`), mas a volatilidade do capital humano salta de **`r fmt_pct(bal_val("senior_clt", "Vol_H_USD_Real"), 0.1)`** (Sênior CLT) para **`r fmt_pct(bal_val("empresario_maduro", "Vol_H_USD_Real"), 0.1)`** (Empresário Maduro).
@@ -433,19 +433,23 @@ $$R_L = \beta_L^\top R_{\text{fin}} + \varepsilon_L, \qquad R_H = \beta_H^\top R
 onde:
 
 * **$R_{\text{fin}}$:** vetor $7 \times 1$ dos retornos reais em USD dos 7 ativos negociáveis (`CDI`, `NTNB`, `Bolsa_BR`, `SP500_ex_Mag7`, `Mag7`, `US_Bonds`, `Bitcoin`).
-* **$\beta_L$ (vetor replicador do consumo):** combinação de ativos que acompanha o custo de vida. Na parcela em reais (`100%` jovens; `95%` adultos), usamos `85% NTNB` (duration longa indexada ao IPCA) e `15% CDI` (despesas de curto prazo); na parcela em dólar (`5%` adultos), usamos `US_Bonds`.
-* **$\beta_H$ ("DNA financeiro" da carreira):** captura a sensibilidade macroeconômica da renda. Um CLT tem perfil *bond-like* em reais (predomínio de `CDI` e `NTNB` e baixa exposição a `Bolsa_BR`, `5%–10%`); já um empresário tem perfil *equity-like* (`30%–35%` de `Bolsa_BR` e pequena ligação internacional de `5%`).
-* **$\varepsilon_L, \varepsilon_H$ (riscos idiossincráticos ortogonais):** choques específicos da vida pessoal com volatilidades $\sigma_{\varepsilon,L}$ e $\sigma_{\varepsilon,H}$ — como aumento atípico do plano de saúde, demissão inesperada, perda de cliente ou fracasso do negócio. Nos nossos perfis, calibramos **`2%`** no consumo ($\sigma_{\varepsilon,L}$), **`6%`** no Sênior CLT, **`12%`** no Jovem CLT e **`22%–25%`** nos Empreendedores.
+* **$\beta_L$ (vetor replicador do consumo):** combinação linear dos 7 ativos que acompanha o risco de mercado do custo de vida.
+* **$\beta_H$ ("DNA financeiro" da carreira):** combinação linear dos 7 ativos que aproxima a sensibilidade macroeconômica da renda profissional ou empresarial.
+* **$\varepsilon_L, \varepsilon_H$ (riscos idiossincráticos ortogonais):** choques específicos da vida pessoal com volatilidades $\sigma_{\varepsilon,L}$ e $\sigma_{\varepsilon,H}$ — como aumento atípico do plano de saúde, demissão inesperada, perda de cliente ou fracasso do negócio.
 
-> **Lição conceitual importante:** O risco idiossincrático ($\sigma_{\varepsilon,H}$) **não pode ser hedgeado na corretora** — não existe ETF contra demissão ou quebra da própria empresa. Por isso ele é tratado fora do vetor $\beta_H$: aumenta a volatilidade total do capital humano (`Vol Total`), exige uma taxa de desconto $r_H$ mais alta e justifica uma reserva de emergência $E_0$ maior (12 meses para o empresário vs. 6 meses para o CLT).
+> **Lição conceitual importante:** O risco idiossincrático ($\sigma_{\varepsilon,H}$) **não pode ser hedgeado na corretora** — não existe ETF contra demissão ou quebra da própria empresa. Por isso ele fica fora do vetor $\beta_H$: aumenta a volatilidade total do capital humano (`Vol Total`), exige uma taxa de desconto $r_H$ mais alta e justifica uma reserva de emergência $E_0$ maior (12 meses para o empresário vs. 6 meses para o CLT).
 
-### Validação empírica do numerário USD Real
+### Calibração Econômica dos Betas ($\beta_L$, $\beta_H$) e do Risco Idiossincrático ($\sigma_\varepsilon$)
 
-Alguém poderia perguntar em aula: *"Será que medir um passivo brasileiro em USD Real realmente funciona, ou estamos distorcendo tudo com câmbio?"* Testamos isso diretamente regredindo a variação mensal do custo de vida brasileiro medido em dólar real (IPCA convertido pelo câmbio e deflacionado pelo CPI americano, com volatilidade anualizada de **`r fmt_pct(resultados_alm$audit_fator_consumo$vol_brl_usd_real_aa, 0.01)`**) nos retornos dos 7 ativos negociáveis:
+Enquanto a matriz de covariância $\Sigma_{\text{BL}}$ é estimada com dados históricos, **os vetores $\beta_L$, $\beta_H$ e as volatilidades idiossincráticas $\sigma_\varepsilon$ são hipóteses econômicas** calibradas para refletir a natureza de cada passivo e de cada profissão — sem ambiguidade de faixas:
 
-* **Resultado estatístico:** **$R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`%**, com volatilidade residual anualizada de apenas **`r fmt_pct(resultados_alm$audit_fator_consumo$residual_vol_aa, 0.01)` a.a.**
+* **Passivo de Consumo ($\beta_L$, $\sigma_{\varepsilon,L} =$ `r fmt_pct(resultados_alm$regimes$jovem_clt$bs$eps_L, 1)`):** na parcela indexada ao IPCA, adotamos **`85% NTNB`** (*duration* longa atrelada à inflação) e **`15% CDI`** (liquidez de curto prazo); na parcela em dólar, **`100% US_Bonds`**. Nos **jovens (`100% BRL`)**, isso gera exatamente **`r fmt_pct(resultados_alm$regimes$jovem_clt$bs$beta_L["NTNB"], 0.1)` `NTNB`** e **`r fmt_pct(resultados_alm$regimes$jovem_clt$bs$beta_L["CDI"], 0.1)` `CDI`**. Nos **adultos e aposentado (`95% BRL / 5% USD` nominais)**, os pesos a valor presente ficam em **`r fmt_pct(resultados_alm$regimes$senior_clt$bs$beta_L["NTNB"], 0.1)` `NTNB`**, **`r fmt_pct(resultados_alm$regimes$senior_clt$bs$beta_L["CDI"], 0.1)` `CDI`** e **`r fmt_pct(resultados_alm$regimes$senior_clt$bs$beta_L["US_Bonds"], 0.1)` `US_Bonds`** *(a fatia em dólar supera `5%` porque é descontada a uma taxa real menor — `r fmt_pct(r_L_usd, 0.1)` vs. `r fmt_pct(r_L_brl, 0.1)` — elevando seu peso em valor presente)*.
+* **Jovem Recém-Formado CLT ($\sigma_{\varepsilon,H} =$ `r fmt_pct(resultados_alm$regimes$jovem_clt$bs$eps_H, 1)`):** **`r fmt_pct(resultados_alm$regimes$jovem_clt$bs$beta_H["CDI"], 1)` `CDI`**, **`r fmt_pct(resultados_alm$regimes$jovem_clt$bs$beta_H["NTNB"], 1)` `NTNB`** e **`r fmt_pct(resultados_alm$regimes$jovem_clt$bs$beta_H["Bolsa_BR"], 1)` `Bolsa_BR`**. Ainda no início da carreira, promoções e empregabilidade são mais sensíveis ao ciclo doméstico e a incerteza sobre a trajetória salarial é maior.
+* **Sênior CLT ($\sigma_{\varepsilon,H} =$ `r fmt_pct(resultados_alm$regimes$senior_clt$bs$eps_H, 1)`):** **`r fmt_pct(resultados_alm$regimes$senior_clt$bs$beta_H["CDI"], 1)` `CDI`**, **`r fmt_pct(resultados_alm$regimes$senior_clt$bs$beta_H["NTNB"], 1)` `NTNB`** e **`r fmt_pct(resultados_alm$regimes$senior_clt$bs$beta_H["Bolsa_BR"], 1)` `Bolsa_BR`**. Uma carreira consolidada comporta-se principalmente como um título longo indexado ao IPCA (`NTNB`), com metade da sensibilidade cíclica e metade do risco específico do jovem CLT.
+* **Jovem Empreendedor ($\sigma_{\varepsilon,H} =$ `r fmt_pct(resultados_alm$regimes$jovem_empreendedor$bs$eps_H, 1)`):** **`r fmt_pct(resultados_alm$regimes$jovem_empreendedor$bs$beta_H["CDI"], 1)` `CDI`**, **`r fmt_pct(resultados_alm$regimes$jovem_empreendedor$bs$beta_H["NTNB"], 1)` `NTNB`**, **`r fmt_pct(resultados_alm$regimes$jovem_empreendedor$bs$beta_H["Bolsa_BR"], 1)` `Bolsa_BR`** e **`r fmt_pct(resultados_alm$regimes$jovem_empreendedor$bs$beta_H["SP500_ex_Mag7"], 1)` `SP500_ex_Mag7`**. Um negócio nascente tem perfil fortemente *equity-like* ligado à atividade brasileira, pequena exposição ao ciclo global e o maior risco operacional específico entre todos os perfis.
+* **Empresário Maduro ($\sigma_{\varepsilon,H} =$ `r fmt_pct(resultados_alm$regimes$empresario_maduro$bs$eps_H, 1)`):** **`r fmt_pct(resultados_alm$regimes$empresario_maduro$bs$beta_H["CDI"], 1)` `CDI`**, **`r fmt_pct(resultados_alm$regimes$empresario_maduro$bs$beta_H["NTNB"], 1)` `NTNB`**, **`r fmt_pct(resultados_alm$regimes$empresario_maduro$bs$beta_H["Bolsa_BR"], 1)` `Bolsa_BR`** e **`r fmt_pct(resultados_alm$regimes$empresario_maduro$bs$beta_H["SP500_ex_Mag7"], 1)` `SP500_ex_Mag7`**. A maturidade da empresa traz mais previsibilidade de caixa (maior peso em `NTNB`) e reduz ligeiramente a exposição cíclica e o choque específico, mas o risco econômico segue concentrado no Brasil.
 
-Em outras palavras, os 7 ativos já contêm praticamente toda a informação cambial e inflacionária necessária para replicar o custo de vida brasileiro dentro do motor em USD Real.
+*(O **Aposentado** já encerrou a vida laboral — $H_0 = 0$ — e por isso não possui coluna de $\beta_H$ na tabela abaixo; apenas o seu passivo de consumo `L_0 (95/5)` entra no modelo fatorial.)*
 
 ```{r tbl-fatores}
 bL_jov <- resultados_alm$regimes$jovem_clt$bs$beta_L
@@ -491,11 +495,19 @@ knitr::kable(
     row.names = FALSE,
     col.names = c("Ativo / Parâmetro", "L_0 (100% BRL)", "L_0 (95/5)", "H_0 Jov. Emp.", "H_0 Jov. CLT", "H_0 Sênior CLT", "H_0 Emp. Maduro"),
     align = c("l", rep("r", 6)),
-    caption = "Cargas fatoriais empíricas (β_L, β_H), risco idiossincrático (σ_ε) e volatilidade total em USD Real."
+    caption = "Premissas fatoriais por perfil (β_L, β_H), risco idiossincrático (σ_ε) e volatilidade total resultante em USD Real."
 )
 ```
 
-Observe como a volatilidade em USD Real de `L_0` gira em torno de **`17,6%` a `19,1%` a.a.** — não porque o padrão de vida brasileiro seja errático em reais, mas porque visto *por fora* (em dólar) ele carrega a volatilidade do câmbio real BRL/USD. Já no capital humano, somar risco acionário (`Bolsa_BR`) e risco idiossincrático elevado (`22%–25%`) empurra a volatilidade total dos empreendedores para **`30,7%` a `33,2%` a.a.**, contra **`19,2%`** no Sênior CLT.
+Observe como a volatilidade total em USD Real de `L_0` fica entre **`r fmt_pct(resultados_alm$regimes$senior_clt$fac_cov$vol_L_aa, 0.1)`** (`95/5`) e **`r fmt_pct(resultados_alm$regimes$jovem_clt$fac_cov$vol_L_aa, 0.1)` a.a.** (`100% BRL`) — não porque o padrão de vida brasileiro seja errático em reais, mas porque visto *por fora* (em dólar) ele carrega a volatilidade do câmbio real BRL/USD. Já no capital humano, combinar maior exposição a `Bolsa_BR` e risco idiossincrático elevado leva a volatilidade total do **Empresário Maduro** para **`r fmt_pct(resultados_alm$regimes$empresario_maduro$fac_cov$vol_H_aa, 0.1)`** (e **`r fmt_pct(resultados_alm$regimes$jovem_empreendedor$fac_cov$vol_H_aa, 0.1)`** no Jovem Empreendedor), contra **`r fmt_pct(resultados_alm$regimes$senior_clt$fac_cov$vol_H_aa, 0.1)`** no Sênior CLT.
+
+### Validação Empírica: Os 7 Ativos Replicam o Consumo Brasileiro em USD Real?
+
+Independentemente das hipóteses econômicas acima, alguém poderia perguntar: *"Será que medir um passivo brasileiro em USD Real realmente funciona, ou estamos distorcendo tudo com câmbio?"* Testamos isso diretamente com os dados históricos, regredindo a variação mensal do custo de vida brasileiro medido em dólar real (IPCA convertido pelo câmbio e deflacionado pelo CPI americano, com volatilidade anualizada de **`r fmt_pct(resultados_alm$audit_fator_consumo$vol_brl_usd_real_aa, 0.01)`**) nos retornos dos 7 ativos negociáveis:
+
+* **Resultado estatístico:** **$R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`%**, com volatilidade residual anualizada de apenas **`r fmt_pct(resultados_alm$audit_fator_consumo$residual_vol_aa, 0.01)` a.a.**
+
+Em outras palavras, os 7 ativos já contêm praticamente toda a informação cambial e inflacionária necessária para replicar o custo de vida brasileiro dentro do motor em USD Real.
 
 ---
 
@@ -817,7 +829,7 @@ ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo)) +
 
 ## Síntese Final da Aula e Glossário de Consulta
 
-1. **Numerário consistente:** colocar os 7 ativos, o consumo e o capital humano em **USD Real** permite medir todo risco e toda correlação sem vieses monetários escondidos — e o $R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`% confirma que o espaço dos 7 ativos captura o custo de vida brasileiro.
+1. **Unidade de conta consistente:** colocar os 7 ativos, o consumo e o capital humano em **USD Real** permite medir todo risco e toda correlação sem vieses monetários escondidos — e o $R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`% confirma que o espaço dos 7 ativos captura o custo de vida brasileiro.
 2. **Separação entre mercado e vida pessoal:** o **Black-Litterman Purista** fornece $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e o vetor $w_{\text{tan}}^{\text{BL}}$ usando *views* estruturais de 5–10 anos; o **Personal ALM** usa esse insumo dentro do termo de *Superávit BL* e soma os vetores pessoais de consumo ($+L_0$), carreira ($-H_0$) e reserva ($-E_0$).
 3. ***Home bias* e diversificação como consequência, não dogma:** `NTNB` domina a carteira do **Aposentado** por necessidade real de casar passivos em IPCA; já `US_Bonds` domina a do **Empresário Maduro** porque o risco Brasil já está concentrado no CNPJ.
 4. **Risco certo na régua certa:** otimizar pensando apenas na `Asset Vol` da corretora engana. O verdadeiro papel de uma alocação pessoal é controlar a volatilidade do **superávit econômico (`Net Vol / S_0`)** — preservando liquidez imediata no *Cash Bucket* e o poder de compra ao longo de todo o ciclo de vida.
