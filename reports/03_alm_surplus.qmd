@@ -1021,7 +1021,7 @@ ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo, shape = Ativo))
 
 ---
 
-## Síntese Final da Aula e Glossário de Consulta
+## Síntese Final e Glossário de Consulta
 
 1. **Unidade de conta consistente:** colocar os 7 ativos, o consumo e o capital humano em **USD Real** permite medir todo risco e toda correlação sem vieses monetários escondidos — e o $R^2 =$ `r fmt_num(resultados_alm$audit_fator_consumo$r_squared * 100, 2)`% confirma que o espaço dos 7 ativos captura o custo de vida brasileiro.
 2. **Separação entre mercado e vida pessoal:** o **Black-Litterman Purista** fornece $\mu_{\text{BL}}$, $\Sigma_{\text{BL}}$ e o vetor $w_{\text{tan}}^{\text{BL}}$ usando *views* estruturais de 5–10 anos; o **Personal ALM** usa esse insumo dentro do termo de *Superávit BL* e soma os vetores pessoais de consumo ($+L_0$), carreira ($-H_0$) e reserva ($-E_0$).

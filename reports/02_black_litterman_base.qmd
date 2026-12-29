@@ -278,7 +278,7 @@ knitr::kable(
 
 *(Nota de leitura: a coluna `Equiv. IPCA+ (ref.)` apenas traduz o diferencial $\mu_{\text{BL}}(i) - \mu_{\text{BL}}(\text{CDI})$ somando-o ao CDI real prospectivo de `r fmt_pct(resultados_bl$rf_real_brl_ref, 0.1)`, sem alterar o cálculo do modelo.)*
 
-**O que observar nesta tabela em sala:**
+**O que observar nesta tabela:**
 
 * **Efeito *spillover* das correlações:** mesmo sem nenhuma *view* direta sobre `Bitcoin`, seu retorno posterior em excesso sobe de **`r fmt_pct(resultados_bl$Pi["Bitcoin"], 0.01)`** para **`r fmt_pct(resultados_bl$post_main$mu_bl["Bitcoin"], 0.01)`** pela correlação com os demais ativos de risco — e `CDI` sobe de **`r fmt_pct(resultados_bl$Pi["CDI"], 0.01)`** para **`r fmt_pct(resultados_bl$post_main$mu_bl["CDI"], 0.01)`**.
 * **Idzorek vs. He-Litterman:** como He-Litterman equivale a fixar $c_k = 50\%$ em todas as *views*, Idzorek puxa com mais força as *views* locais de alta convicção (`NTNB - CDI` em **`r fmt_pct(resultados_bl$views$confidences[1], 1)`**) e suaviza a *view* global mais incerta (`Mag7 - SP500_ex_Mag7` em **`r fmt_pct(resultados_bl$views$confidences[2], 1)`**).
