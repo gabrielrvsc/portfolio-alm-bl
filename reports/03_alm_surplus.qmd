@@ -407,13 +407,13 @@ flx_plot <- bind_rows(flx_renda, flx_cons_jov, flx_cons_mad) |>
     )
 
 ggplot(flx_plot, aes(x = Idade, y = Valor_Mil, color = Serie, linetype = Tipo)) +
-    geom_line(linewidth = 1.05) +
-    scale_color_manual(values = c("#9e1b32", "#003b77", "#8594bc", "#d68d2a", "#308155", "#58595b")) +
+    geom_line(linewidth = 1.2) +
+    scale_color_manual(values = c("#DC2626", "#1E3A8A", "#0EA5E9", "#F59E0B", "#059669", "#4B5563")) +
     scale_linetype_manual(values = c("Renda líquida" = "solid", "Consumo mínimo" = "dashed")) +
     scale_y_continuous(labels = label_number(prefix = "R$ ", suffix = "k")) +
     guides(
-        color = guide_legend(nrow = 3, order = 1),
-        linetype = guide_legend(nrow = 1, order = 2)
+        color = guide_legend(nrow = 3, order = 1, override.aes = list(linewidth = 1.8)),
+        linetype = guide_legend(nrow = 1, order = 2, override.aes = list(linewidth = 1.3))
     ) +
     labs(
         title = "Curvas de Renda Líquida e Consumo Mínimo por Idade",
@@ -868,94 +868,155 @@ A volatilidade da carteira ($\sigma_W$) só mede o risco verdadeiro para quem n�
 
 ## Análises de Sensibilidade: Como a Carteira Reage à Vida Real
 
-Os três gráficos abaixo respondem às perguntas *"e se..."* que mais aparecem em reuniões de comitê ou em sala de aula — mantendo todos os demais parâmetros constantes.
+Os três gráficos abaixo respondem às perguntas *"e se..."* mais comuns, mantendo todos os demais parâmetros constantes.
 
 ### Patrimônio Financeiro nos Perfis Maduros (40 anos)
 
-**Pergunta de aula:** *O que acontece com o Sênior CLT e com o Empresário Maduro se eles enriquecerem de `R$ 1M` para `R$ 12M` mantendo o mesmo emprego e o mesmo consumo?*
+**Pergunta:** *O que acontece com o Sênior CLT e com o Empresário Maduro se eles enriquecerem de `R$ 1M` para `R$ 12M` mantendo o mesmo emprego e o mesmo consumo?*
 
 Conforme $W_{\text{fin}}$ cresce, o peso relativo de $H_0 / W_{\text{inv}}$ e $L_0 / W_{\text{inv}}$ encolhe e a fração $S_0 / W_{\text{inv}}$ se aproxima de 1. Por isso, ambas as carteiras **convergem suavemente para o `BL Puro` da etapa anterior**: o Empresário Maduro vai reduzindo `US_Bonds` e voltando gradualmente a comprar `SP500_ex_Mag7`, `NTNB` e `Bolsa_BR`, pois a própria empresa deixa de dominar seu balanço total.
 
-```{r fig-sens-maduros, fig.height=5.2, fig.width=9.2}
+```{r fig-sens-maduros, fig.height=5.4, fig.width=9.6}
 sm_df <- resultados_alm$sens_patrimonio_maduros |>
     mutate(
         Ativo = factor(Ativo, levels = ativos),
         Regime = factor(Regime, levels = regimes_ordem[3:4])
     )
 
-ggplot(sm_df, aes(x = W_fin_Mi, y = Peso, color = Ativo)) +
-    geom_line(linewidth = 0.95) +
-    geom_point(size = 1.8) +
+sm_lbl <- sm_df |>
+    filter(W_fin_Mi == max(W_fin_Mi), Peso >= 0.03) |>
+    group_by(Regime) |>
+    mutate(y_lbl = spread_label_y(Peso, min_gap = 0.055, lower = 0.01)) |>
+    ungroup()
+
+ggplot(sm_df, aes(x = W_fin_Mi, y = Peso, color = Ativo, shape = Ativo)) +
+    geom_line(linewidth = 1.15) +
+    geom_point(size = 2.3, stroke = 0.9) +
+    geom_text(
+        data = sm_lbl,
+        aes(x = W_fin_Mi + 0.25, y = y_lbl, label = Ativo, color = Ativo),
+        hjust = 0, size = 3.0, fontface = "bold", show.legend = FALSE, inherit.aes = FALSE
+    ) +
     geom_vline(xintercept = 2.0, linetype = "dashed", color = "#58595b") +
     facet_wrap(~Regime, ncol = 1) +
-    scale_x_continuous(breaks = c(1, 2, 3, 5, 8, 12), labels = label_number(prefix = "R$ ", suffix = "M", accuracy = 1)) +
+    scale_x_continuous(
+        breaks = c(1, 2, 3, 5, 8, 12),
+        limits = c(1, 14.3),
+        labels = label_number(prefix = "R$ ", suffix = "M", accuracy = 1)
+    ) +
     scale_y_continuous(labels = percent_format(accuracy = 1)) +
     scale_color_manual(values = BBM_PALETTE) +
+    scale_shape_manual(values = BBM_SHAPES) +
+    guides(
+        color = guide_legend(nrow = 1, override.aes = list(linewidth = 1.6, size = 2.6)),
+        shape = guide_legend(nrow = 1)
+    ) +
     labs(
         title = bquote("Sensibilidade ao Patrimônio Financeiro (" * W[fin] * ") — Perfis de 40 anos (95% BRL / 5% USD)"),
         subtitle = "Linha tracejada = patrimônio base (R$ 2,0M)",
-        x = bquote("Patrimônio Financeiro Total (" * W[fin] * ")"), y = "Peso Consolidado (%)", color = NULL
+        x = bquote("Patrimônio Financeiro Total (" * W[fin] * ")"), y = "Peso Consolidado (%)",
+        color = NULL, shape = NULL
     ) +
     theme_minimal(base_size = 11) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", plot.title.position = "plot")
 ```
 
 ### Reserva Inicial do Jovem Empreendedor (`R$ 50k` a `R$ 600k`)
 
-**Pergunta de aula:** *Quanto o jovem empreendedor precisa guardar antes de sair do emprego para deixar de estar "travado" em caixa?*
+**Pergunta:** *Quanto o jovem empreendedor precisa guardar antes de sair do emprego para deixar de estar "travado" em caixa?*
 
 Com `R$ 50k`, o *Cash Bucket* ($E_0$ = **`R$ `r fmt_num(bal_val("jovem_empreendedor", "E0_CDI_Mil"), 1)`k`**) engole quase todo o patrimônio. À medida que a reserva inicial sobe para `R$ 100k–600k`, a fatia obrigatória de `CDI` despenca de forma hiperbólica ($E_0 / W_{\text{fin}}$), liberando capital diretamente para **`US_Bonds`** (amortecimento cambial fora do risco Brasil do negócio) e **`Mag7`** (crescimento global de alta convexidade).
 
-```{r fig-sens-jovem-emp, fig.height=4.4, fig.width=9.0}
+```{r fig-sens-jovem-emp, fig.height=4.5, fig.width=9.6}
 sje_df <- resultados_alm$sens_patrimonio_jovem_emp |>
     mutate(Ativo = factor(Ativo, levels = ativos))
 
+sje_lbl <- sje_df |>
+    filter(W_fin_Mil == max(W_fin_Mil), Peso >= 0.02) |>
+    mutate(y_lbl = spread_label_y(Peso, min_gap = 0.06, lower = 0.01))
+
 sje_e0_lbl <- paste0("R$ ", fmt_num(bal_val("jovem_empreendedor", "E0_CDI_Mil"), 1), "k = ", fmt_pct(bal_val("jovem_empreendedor", "Frac_E0"), 0.1))
 
-ggplot(sje_df, aes(x = W_fin_Mil, y = Peso, color = Ativo)) +
-    geom_line(linewidth = 1.0) +
-    geom_point(size = 2.0) +
+ggplot(sje_df, aes(x = W_fin_Mil, y = Peso, color = Ativo, shape = Ativo)) +
+    geom_line(linewidth = 1.15) +
+    geom_point(size = 2.3, stroke = 0.9) +
+    geom_text(
+        data = sje_lbl,
+        aes(x = W_fin_Mil + 14, y = y_lbl, label = Ativo, color = Ativo),
+        hjust = 0, size = 3.1, fontface = "bold", show.legend = FALSE, inherit.aes = FALSE
+    ) +
     geom_vline(xintercept = 50, linetype = "dashed", color = "#58595b") +
-    scale_x_continuous(breaks = c(50, 100, 150, 250, 400, 600), labels = label_number(prefix = "R$ ", suffix = "k", accuracy = 1)) +
+    scale_x_continuous(
+        breaks = c(50, 100, 150, 250, 400, 600),
+        limits = c(50, 710),
+        labels = label_number(prefix = "R$ ", suffix = "k", accuracy = 1)
+    ) +
     scale_y_continuous(labels = percent_format(accuracy = 1)) +
     scale_color_manual(values = BBM_PALETTE) +
+    scale_shape_manual(values = BBM_SHAPES) +
+    guides(
+        color = guide_legend(nrow = 1, override.aes = list(linewidth = 1.6, size = 2.6)),
+        shape = guide_legend(nrow = 1)
+    ) +
     labs(
         title = bquote("Sensibilidade à Reserva Inicial (" * W[fin] * ") — Jovem Empreendedor (25a, 100% BRL)"),
         subtitle = bquote("Linha tracejada = cenário base (R$ 50k;" ~ E[0] ~ "=" ~ .(sje_e0_lbl) * ")"),
-        x = bquote("Patrimônio Financeiro Inicial (" * W[fin] * ")"), y = "Peso Consolidado (%)", color = NULL
+        x = bquote("Patrimônio Financeiro Inicial (" * W[fin] * ")"), y = "Peso Consolidado (%)",
+        color = NULL, shape = NULL
     ) +
     theme_minimal(base_size = 11) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", plot.title.position = "plot")
 ```
 
 ### Dolarização do Consumo Mínimo (`0%` a `30%` USD)
 
-**Pergunta de aula:** *E se a família planejar morar parte do ano fora ou pagar faculdade internacional em dólar, aumentando a parcela dolarizada do consumo de `0%` para `30%`?*
+**Pergunta:** *E se a família planejar morar parte do ano fora ou pagar faculdade internacional em dólar, aumentando a parcela dolarizada do consumo de `0%` para `30%`?*
 
 O gráfico mostra a substituição limpa prevista pela teoria: quanto maior o passivo em USD, menor a demanda por **`NTNB`** (e ativos brasileiros em geral) e maior a alocação direta em **`US_Bonds`**. No **Aposentado**, a troca entre `NTNB` e `US_Bonds` é quase uma linha reta; nos perfis de **40 anos**, o aumento da dívida em dólar também drena espaço de renda variável global (`SP500_ex_Mag7` e `Mag7`) em favor da imunização cambial em `US_Bonds`.
 
-```{r fig-sens-dolarizacao, fig.height=4.6, fig.width=9.5}
+```{r fig-sens-dolarizacao, fig.height=4.8, fig.width=10.4}
 sd_df <- resultados_alm$sens_dolarizacao |>
     mutate(
         Ativo = factor(Ativo, levels = ativos),
         Regime = factor(Regime, levels = regimes_ordem[3:5])
     )
 
-ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo)) +
-    geom_line(linewidth = 0.95) +
-    geom_point(size = 1.8) +
+sd_lbl <- sd_df |>
+    filter(Peso_Consumo_USD == max(Peso_Consumo_USD), Peso >= 0.025) |>
+    group_by(Regime) |>
+    mutate(y_lbl = spread_label_y(Peso, min_gap = 0.055, lower = 0.01)) |>
+    ungroup()
+
+ggplot(sd_df, aes(x = Peso_Consumo_USD, y = Peso, color = Ativo, shape = Ativo)) +
+    geom_line(linewidth = 1.15) +
+    geom_point(size = 2.2, stroke = 0.9) +
+    geom_text(
+        data = sd_lbl,
+        aes(x = Peso_Consumo_USD + 0.012, y = y_lbl, label = Ativo, color = Ativo),
+        hjust = 0, size = 2.6, fontface = "bold", show.legend = FALSE, inherit.aes = FALSE
+    ) +
     geom_vline(xintercept = 0.05, linetype = "dashed", color = "#58595b") +
     facet_wrap(~Regime, ncol = 3) +
-    scale_x_continuous(labels = percent_format(accuracy = 1)) +
+    scale_x_continuous(
+        breaks = c(0, 0.10, 0.20, 0.30),
+        limits = c(0, 0.47),
+        labels = percent_format(accuracy = 1)
+    ) +
     scale_y_continuous(labels = percent_format(accuracy = 1)) +
     scale_color_manual(values = BBM_PALETTE) +
+    scale_shape_manual(values = BBM_SHAPES) +
+    guides(
+        color = guide_legend(nrow = 1, override.aes = list(linewidth = 1.6, size = 2.6)),
+        shape = guide_legend(nrow = 1)
+    ) +
     labs(
         title = "Sensibilidade à Fração Dolarizada do Consumo Mínimo (0% a 30% USD)",
         subtitle = "Linha tracejada = premissa base dos adultos e aposentado (5% USD / 95% BRL)",
-        x = "Parcela do Consumo em USD (%)", y = "Peso Consolidado (%)", color = NULL
+        x = "Parcela do Consumo em USD (%)", y = "Peso Consolidado (%)",
+        color = NULL, shape = NULL
     ) +
     theme_minimal(base_size = 10.5) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", plot.title.position = "plot")
 ```
 
 ---

@@ -9,16 +9,48 @@ suppressPackageStartupMessages({
   library(dplyr)
 })
 
-# Paleta institucional alinhada a referencia historica
+# Paleta de alto contraste (7 familias cromaticas bem separadas)
 BBM_PALETTE <- c(
-  CDI           = "#58595b",
-  NTNB          = "#308155",
-  Bolsa_BR      = "#9e1b32",
-  SP500_ex_Mag7 = "#8594bc",
-  Mag7          = "#003b77",
-  US_Bonds      = "#6c4f8c",
-  Bitcoin       = "#d68d2a"
+  CDI           = "#6B7280", # Cinza medio neutro (liquidez)
+  NTNB          = "#059669", # Verde esmeralda vibrante
+  Bolsa_BR      = "#DC2626", # Vermelho vivo
+  SP500_ex_Mag7 = "#0EA5E9", # Azul-celeste / ciano brilhante
+  Mag7          = "#1E3A8A", # Azul-marinho profundo
+  US_Bonds      = "#A21CAF", # Roxo-magenta vibrante
+  Bitcoin       = "#F59E0B"  # Dourado / ambar vibrante
 )
+
+# Formas distintas por ativo para redundancia visual (cor + forma) em graficos de linhas
+BBM_SHAPES <- c(
+  CDI           = 15, # quadrado cheio
+  NTNB          = 17, # triangulo cheio
+  Bolsa_BR      = 18, # losango cheio
+  SP500_ex_Mag7 = 16, # circulo cheio
+  Mag7          = 1,  # circulo aberto
+  US_Bonds      = 2,  # triangulo aberto
+  Bitcoin       = 8   # estrela
+)
+
+# Espaca rotulos diretos no eixo Y sem sobreposicao (zero dependencias extras)
+spread_label_y <- function(y, min_gap = 0.045, lower = 0, upper = Inf) {
+  if (length(y) <= 1L) return(y)
+  ord <- order(y)
+  ys <- y[ord]
+  for (iter in seq_len(25L)) {
+    for (i in seq_len(length(ys) - 1L)) {
+      d <- ys[i + 1L] - ys[i]
+      if (d < min_gap) {
+        shift <- 0.5 * (min_gap - d)
+        ys[i] <- ys[i] - shift
+        ys[i + 1L] <- ys[i + 1L] + shift
+      }
+    }
+    ys <- pmax(lower, pmin(upper, ys))
+  }
+  out <- numeric(length(y))
+  out[ord] <- ys
+  out
+}
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
 

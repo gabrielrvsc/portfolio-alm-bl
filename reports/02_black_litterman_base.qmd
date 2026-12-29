@@ -447,20 +447,44 @@ d_mkt_df <- resultados_bl$sens_delta_mkt |>
 d_plot <- bind_rows(d_inv_df, d_mkt_df) |>
     mutate(Ativo = factor(Ativo, levels = ativos))
 
-ggplot(d_plot, aes(x = delta, y = Valor, color = Ativo)) +
-    geom_line(linewidth = 0.95) +
-    geom_point(size = 1.8) +
+d_lbl <- d_plot |>
+    filter(delta == max(delta)) |>
+    group_by(Painel) |>
+    mutate(
+        y_lbl = spread_label_y(
+            Valor,
+            min_gap = 0.09 * diff(range(Valor)),
+            lower = 0
+        )
+    ) |>
+    ungroup()
+
+ggplot(d_plot, aes(x = delta, y = Valor, color = Ativo, shape = Ativo)) +
+    geom_line(linewidth = 1.15) +
+    geom_point(size = 2.3, stroke = 0.9) +
+    geom_text(
+        data = d_lbl,
+        aes(x = delta + 0.10, y = y_lbl, label = Ativo, color = Ativo),
+        hjust = 0, size = 3.0, fontface = "bold", show.legend = FALSE, inherit.aes = FALSE
+    ) +
     geom_vline(xintercept = resultados_bl$delta, linetype = "dashed", color = "#58595b") +
     facet_wrap(~Painel, ncol = 1, scales = "free_y") +
+    scale_x_continuous(breaks = c(2, 3, 4, 5), limits = c(1.5, 6.45)) +
     scale_y_continuous(labels = percent_format(accuracy = 0.1)) +
     scale_color_manual(values = BBM_PALETTE) +
+    scale_shape_manual(values = BBM_SHAPES) +
+    guides(
+        color = guide_legend(nrow = 1, override.aes = list(linewidth = 1.6, size = 2.6)),
+        shape = guide_legend(nrow = 1)
+    ) +
     labs(
         title = bquote("Sensibilidade ao Parâmetro de Aversão ao Risco (" * delta * ")"),
         subtitle = bquote("Linha tracejada =" ~ delta ~ "base (" * .(sprintf("%.1f", resultados_bl$delta)) * ")"),
-        x = bquote("Aversão ao risco (" * delta * ")"), y = NULL, color = NULL
+        x = bquote("Aversão ao risco (" * delta * ")"), y = NULL,
+        color = NULL, shape = NULL
     ) +
     theme_minimal(base_size = 11) +
-    theme(legend.position = "bottom")
+    theme(legend.position = "bottom", plot.title.position = "plot")
 ```
 
 ---
