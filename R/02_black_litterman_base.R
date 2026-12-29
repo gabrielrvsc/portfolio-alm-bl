@@ -270,7 +270,7 @@ run_black_litterman_base <- function(
   message("[4/4] Executando estudos de sensibilidade (Q_2, confianca/incerteza c_2, delta)...")
 
   # --- Sensibilidade 1: View relativa Q_2 (Mag7 - SP500_ex_Mag7) ---
-  q2_seq <- seq(-0.04, 0.06, by = 0.01)
+  q2_seq <- sort(unique(c(seq(-0.04, 0.06, by = 0.01), unname(views$Q[2L]))))
   sensibilidade_Q <- dplyr::bind_rows(lapply(q2_seq, function(q2_val) {
     Q_i <- views$Q
     Q_i[2L] <- q2_val

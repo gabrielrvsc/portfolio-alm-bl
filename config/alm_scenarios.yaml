@@ -1,0 +1,156 @@
+# ==============================================================================
+# alm_scenarios.yaml
+# Premissas de Personal ALM — 5 Perfis de Ciclo de Vida (25 -> 40 -> 65 anos).
+# Arquitetura Cash Bucket: W_fin = E_0 (Reserva CDI) + W_inv (otimizacao livre).
+# Consumo minimo: 100% BRL (jovens) e 95% BRL / 5% USD (adultos e aposentado).
+# Todos os parametros abaixo sao alteraveis.
+# ==============================================================================
+
+balanco_base:
+  peso_consumo_brl: 0.95           # Padrao caso algum perfil nao sobrescreva
+  taxa_desconto_L_brl: 0.055       # Taxa real para parcela do consumo em BRL (IPCA+)
+  taxa_desconto_L_usd: 0.025       # Taxa real para parcela do consumo em USD (CPI+)
+  passivo_consumo:
+    fracao_cdi_na_parcela_brl: 0.15  # Parcela de liquidez/curto prazo no hedge BRL
+    fracao_ntnb_na_parcela_brl: 0.85 # Parcela de duration longa (NTN-B) no hedge BRL
+    vol_idiossincratica_L: 0.02      # Risco de base do passivo pessoal vs. IPCA/NTNB
+
+regimes:
+  jovem_empreendedor:
+    nome: "Jovem Empreendedor (25a, W=50k)"
+    w_fin_brl: 50000
+    consumo_mensal_brl: 4000       # R$ 4k/mes aos 25a (piso inicial)
+    idade_pico_consumo: 40
+    consumo_mensal_pico_brl: 10000 # R$ 10k/mes aos 40a (interpolacao 25->40)
+    consumo_mensal_aposentadoria_brl: 6000 # R$ 6k/mes aos 65a-85a (60% do pico)
+    peso_consumo_brl: 1.00         # 100% BRL (0% USD)
+    meses_reserva_emergencia: 6    # Gap_1 (~R$ 45,5k) > 6 meses (R$ 24k), logo E_0 = Gap_1
+    idade_atual: 25
+    idade_aposentadoria: 65        # T_H = 40 anos de produtividade pela frente
+    idade_horizonte_vida: 85       # T_L = 60 anos
+    tipo_curva: "j_curve_rampa_crescimento"
+    fluxo_j_curve_brl: [0, 48000, 120000, 240000]
+    idade_transicao: 40
+    renda_alvo_transicao_brl: 600000
+    crescimento_real_pos_transicao: 0.02
+    taxa_desconto_H: 0.145
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.25
+    beta_H:
+      CDI: 0.25
+      NTNB: 0.35
+      Bolsa_BR: 0.35
+      SP500_ex_Mag7: 0.05
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  jovem_clt:
+    nome: "Jovem Recém-Formado CLT (25a, W=50k)"
+    w_fin_brl: 50000
+    consumo_mensal_brl: 4000       # R$ 4k/mes aos 25a (piso inicial)
+    idade_pico_consumo: 40
+    consumo_mensal_pico_brl: 10000 # R$ 10k/mes aos 40a (interpolacao 25->40)
+    consumo_mensal_aposentadoria_brl: 6000 # R$ 6k/mes aos 65a-85a (60% do pico)
+    peso_consumo_brl: 1.00         # 100% BRL (0% USD)
+    meses_reserva_emergencia: 6    # E_0 = R$ 24k
+    idade_atual: 25
+    idade_aposentadoria: 65        # T_H = 40 anos
+    idade_horizonte_vida: 85       # T_L = 60 anos
+    tipo_curva: "exponencial_dois_estagios"
+    renda_inicial_anual_brl: 80000
+    idade_transicao: 40
+    renda_alvo_transicao_brl: 360000
+    crescimento_real_pos_transicao: 0.01
+    taxa_desconto_H: 0.105
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.12
+    beta_H:
+      CDI: 0.45
+      NTNB: 0.45
+      Bolsa_BR: 0.10
+      SP500_ex_Mag7: 0.00
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  senior_clt:
+    nome: "Sênior CLT (40a, W=2M)"
+    w_fin_brl: 2000000
+    consumo_mensal_brl: 20000      # R$ 20k/mes aos 40a
+    consumo_mensal_aposentadoria_brl: 12000 # R$ 12k/mes aos 65a-85a (interpolacao 40->65)
+    peso_consumo_brl: 0.95         # 95% BRL / 5% USD
+    meses_reserva_emergencia: 6    # E_0 = R$ 120k
+    idade_atual: 40
+    idade_aposentadoria: 65        # T_H = 25 anos
+    idade_horizonte_vida: 85       # T_L = 45 anos
+    tipo_curva: "crescimento_constante"
+    renda_inicial_anual_brl: 360000
+    crescimento_real_anual: 0.01   # +1% real/ano ate os 65 anos
+    taxa_desconto_H: 0.080
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.06
+    beta_H:
+      CDI: 0.40
+      NTNB: 0.55
+      Bolsa_BR: 0.05
+      SP500_ex_Mag7: 0.00
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  empresario_maduro:
+    nome: "Empresário Maduro (40a, W=2M)"
+    w_fin_brl: 2000000
+    consumo_mensal_brl: 20000      # R$ 20k/mes aos 40a
+    consumo_mensal_aposentadoria_brl: 12000 # R$ 12k/mes aos 65a-85a (interpolacao 40->65)
+    peso_consumo_brl: 0.95         # 95% BRL / 5% USD
+    meses_reserva_emergencia: 12   # E_0 = R$ 240k
+    idade_atual: 40
+    idade_aposentadoria: 65        # T_H = 25 anos
+    idade_horizonte_vida: 85       # T_L = 45 anos
+    tipo_curva: "crescimento_constante"
+    renda_inicial_anual_brl: 600000
+    crescimento_real_anual: 0.02   # +2% real/ano ate os 65 anos
+    taxa_desconto_H: 0.145
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.22
+    beta_H:
+      CDI: 0.20
+      NTNB: 0.45
+      Bolsa_BR: 0.30
+      SP500_ex_Mag7: 0.05
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+  aposentado:
+    nome: "Aposentado (65a, W=5M)"
+    w_fin_brl: 5000000
+    consumo_mensal_brl: 12000      # R$ 12k/mes (R$ 144k/ano) na aposentadoria
+    consumo_mensal_aposentadoria_brl: 12000
+    peso_consumo_brl: 0.95         # 95% BRL / 5% USD
+    meses_reserva_emergencia: 12   # E_0 = R$ 240k
+    idade_atual: 65
+    idade_aposentadoria: 65        # T_H = 0 (H_0 = 0)
+    idade_horizonte_vida: 90       # T_L = 25 anos
+    tipo_curva: "aposentado"
+    taxa_desconto_H: 0.055
+    taxa_desconto_gap: 0.055
+    vol_idiossincratica_H: 0.00
+    beta_H:
+      CDI: 0.00
+      NTNB: 0.00
+      Bolsa_BR: 0.00
+      SP500_ex_Mag7: 0.00
+      Mag7: 0.00
+      US_Bonds: 0.00
+      Bitcoin: 0.00
+
+sensibilidades:
+  w_fin_maduros_seq_brl: [1000000, 1500000, 2000000, 3000000, 5000000, 8000000, 12000000]
+  w_fin_jovem_emp_seq_brl: [50000, 75000, 100000, 150000, 250000, 400000, 600000]
+  peso_consumo_usd_seq: [0.00, 0.05, 0.10, 0.20, 0.30]
+
+otimizacao_alm:
+  long_only: true
