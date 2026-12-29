@@ -709,7 +709,7 @@ knitr::kable(
 )
 ```
 
-### Guia de leitura perfil a perfil (5 histórias para a aula)
+### Guia de leitura perfil a perfil (5 histórias diferentes)
 
 * **Jovem Empreendedor (`25a, W = R$ 50k`):** com o consumo crescendo de `R$ 4k` para `R$ 10k/mês`, os déficits dos anos 1 e 2 elevam o *Cash Bucket* para **`r fmt_pct(peso_tot("jovem_empreendedor", "CDI"), 0.1)`** em `CDI` (`R$ `r fmt_num(bal_val("jovem_empreendedor", "E0_CDI_Mil"), 1)`k`). Sobram apenas **`r fmt_pct(1 - bal_val("jovem_empreendedor", "Frac_E0"), 0.1)`** investíveis (`R$ `r fmt_num(bal_val("jovem_empreendedor", "W_inv_BRL_Mi") * 1000, 2)`k`), alocados integralmente em **`US_Bonds`** (`r fmt_pct(peso_tot("jovem_empreendedor", "US_Bonds"), 0.1)` do total) pela combinação extrema de razão $H_0 / W_{\text{inv}}$ e restrição *long-only*.
 * **Jovem Recém-Formado CLT (`25a, W = R$ 50k`):** já tem salário e reserva de apenas 6 meses (**`r fmt_pct(peso_tot("jovem_clt", "CDI"), 0.1)`** em `CDI`). Os **`r fmt_pct(1 - bal_val("jovem_clt", "Frac_E0"), 0.1)`** restantes vão integralmente para crescimento global de alta convexidade (**`Mag7` `r fmt_pct(peso_tot("jovem_clt", "Mag7"), 0.1)`** e **`Bitcoin` `r fmt_pct(peso_tot("jovem_clt", "Bitcoin"), 0.1)`**), já que todo o lado "renda fixa Brasil" do balanço já está preenchido pela própria carreira CLT.
@@ -717,42 +717,141 @@ knitr::kable(
 * **Empresário Maduro (`40a, W = R$ 2,0M`):** mesma riqueza financeira e mesmo passivo do Sênior CLT, mas carteira **bem mais protegida fora do Brasil**. A reserva de 12 meses mantém **`r fmt_pct(peso_tot("empresario_maduro", "CDI"), 0.1)`** em `CDI`, zera **`NTNB`** e **`Bolsa_BR`** (já presentes com peso no negócio!) e concentra **`r fmt_pct(peso_tot("empresario_maduro", "US_Bonds"), 0.1)`** em **`US_Bonds`** somados a **`Mag7` (`r fmt_pct(peso_tot("empresario_maduro", "Mag7"), 0.1)`)**, **`SP500_ex_Mag7` (`r fmt_pct(peso_tot("empresario_maduro", "SP500_ex_Mag7"), 0.1)`)** e **`Bitcoin` (`r fmt_pct(peso_tot("empresario_maduro", "Bitcoin"), 0.1)`)** para descorrelacionar o patrimônio do Brasil.
 * **Aposentado (`65a, W = R$ 5,0M`):** com consumo de `R$ 12k/mês` e patrimônio de `R$ 5,0M`, ele combina **proteção do passivo e crescimento real em todos os 7 ativos**. `CDI` cobre os 12 meses (**`r fmt_pct(peso_tot("aposentado", "CDI"), 0.1)`**), **`NTNB`** lidera com **`r fmt_pct(peso_tot("aposentado", "NTNB"), 0.1)`**, e o restante diversifica em `SP500_ex_Mag7` (**`r fmt_pct(peso_tot("aposentado", "SP500_ex_Mag7"), 0.1)`**), `US_Bonds` (**`r fmt_pct(peso_tot("aposentado", "US_Bonds"), 0.1)`**), `Mag7` (**`r fmt_pct(peso_tot("aposentado", "Mag7"), 0.1)`**), `Bolsa_BR` (**`r fmt_pct(peso_tot("aposentado", "Bolsa_BR"), 0.1)`**) e `Bitcoin` (**`r fmt_pct(peso_tot("aposentado", "Bitcoin"), 0.1)`**) — fechando em um perfil equilibrado (**`r fmt_pct(peso_tot("aposentado", "CDI") + peso_tot("aposentado", "NTNB") + peso_tot("aposentado", "US_Bonds"), 1)`** renda fixa vs. **`r fmt_pct(peso_tot("aposentado", "Bolsa_BR") + peso_tot("aposentado", "SP500_ex_Mag7") + peso_tot("aposentado", "Mag7") + peso_tot("aposentado", "Bitcoin"), 1)`** renda variável e cripto).
 
-### O "Momento Aha!" do ALM: Risco Aparente (`Asset Vol`) vs. Risco Real (`Net Vol`)
+### Risco Aparente vs. Risco Real: Por que Olhar Só o Extrato Engana
 
-Se um assessor olhar **apenas para o extrato em dólar** (`Asset Vol`), corre o risco de concluir exatamente o oposto da verdade econômica. Na tabela abaixo, comparamos o `BL Puro` contra a carteira `ALM` em cada perfil usando quatro métricas:
+Julgar o risco de uma carteira olhando **apenas para o extrato em dólar** (`Asset Vol`) leva à conclusão errada sempre que existe salário, empresa ou consumo futuro fora da corretora. Para tornar o efeito transparente, basta acompanhar **apenas duas métricas**:
 
-* **`Asset Vol`:** volatilidade anualizada apenas da carteira financeira $W_{\text{fin}}$ (ignora salário e consumo).
-* **`Net Vol / W_fin`:** volatilidade líquida do balanço completo ($W_{\text{fin}} + H_0 - L_0$) medida em relação a $W_{\text{fin}}$ (mostra por que perfis jovens têm alavancagem natural altíssima sobre o patrimônio atual).
-* **`Net Vol / S_0`:** volatilidade real do **superávit econômico** — quanto o padrão de vida/sobra patrimonial oscila de fato por ano.
-* **`TE vs. Hedge`:** *tracking error* entre a carteira consolidada escolhida e a carteira consolidada de imunização perfeita $w_{\text{hedge}} = \frac{L_0}{W_{\text{fin}}}\beta_L - \frac{H_0}{W_{\text{fin}}}\beta_H$ (diferente de $w_{\text{hedge,inv}}$, que é medida apenas sobre $W_{\text{inv}}$ e desconta $E_0$).
+* **Risco Aparente (`Asset Vol`):** volatilidade anualizada apenas da carteira financeira ($W_{\text{fin}}$) em dólar — ignora emprego, empresa e contas a pagar.
+* **Risco Real do Balanço (`Net Vol / S_0`):** volatilidade anualizada do **superávit econômico** ($S_0 = W_{\text{fin}} + H_0 - L_0$) — mede quanto a folga patrimonial que sustenta o padrão de vida realmente oscila por ano.
+
+```{r fig-risco-aparente-vs-real, fig.height=4.3, fig.width=9.2}
+fmt_pp <- function(x) {
+    ifelse(
+        abs(x) < 0.05,
+        "0,0 p.p.",
+        paste0(gsub(".", ",", sprintf("%+.1f", x), fixed = TRUE), " p.p.")
+    )
+}
+
+risco_cmp <- resultados_alm$metricas_alm_df |>
+    filter(Estrategia %in% c("BL Puro", "ALM (E0 + W_inv)")) |>
+    select(Regime, Estrategia, Asset_Vol_aa, Net_Vol_sobre_S) |>
+    pivot_wider(
+        names_from = Estrategia,
+        values_from = c(Asset_Vol_aa, Net_Vol_sobre_S)
+    ) |>
+    transmute(
+        Regime = factor(Regime, levels = regimes_ordem),
+        Asset_BL = `Asset_Vol_aa_BL Puro`,
+        Asset_ALM = `Asset_Vol_aa_ALM (E0 + W_inv)`,
+        Delta_Asset_pp = (Asset_ALM - Asset_BL) * 100,
+        Real_BL = `Net_Vol_sobre_S_BL Puro`,
+        Real_ALM = `Net_Vol_sobre_S_ALM (E0 + W_inv)`,
+        Delta_Real_pp = (Real_ALM - Real_BL) * 100
+    ) |>
+    arrange(Regime)
+
+plot_risco_df <- risco_cmp |>
+    select(Regime, Delta_Asset_pp, Delta_Real_pp) |>
+    pivot_longer(
+        cols = c(Delta_Asset_pp, Delta_Real_pp),
+        names_to = "Metrica",
+        values_to = "Delta_pp"
+    ) |>
+    mutate(
+        Metrica = factor(
+            Metrica,
+            levels = c("Delta_Asset_pp", "Delta_Real_pp"),
+            labels = c(
+                "Risco Aparente: Vol. do Extrato (ALM - BL)",
+                "Risco Real: Vol. do Superávit (ALM - BL)"
+            )
+        ),
+        Regime_Plot = factor(as.character(Regime), levels = rev(regimes_ordem)),
+        Direcao = factor(
+            case_when(
+                Delta_pp > 0.15 ~ "Aumenta volatilidade",
+                Delta_pp < -0.15 ~ "Reduz volatilidade",
+                TRUE ~ "Neutro (~0 p.p.)"
+            ),
+            levels = c("Reduz volatilidade", "Neutro (~0 p.p.)", "Aumenta volatilidade")
+        ),
+        Label = fmt_pp(Delta_pp),
+        Hjust = ifelse(Delta_pp >= 0, -0.12, 1.12)
+    )
+
+ggplot(plot_risco_df, aes(x = Delta_pp, y = Regime_Plot, fill = Direcao)) +
+    geom_vline(xintercept = 0, color = "#2c3e50", linewidth = 0.6) +
+    geom_col(width = 0.58) +
+    geom_text(
+        aes(label = Label, hjust = Hjust),
+        size = 3.3,
+        fontface = "bold",
+        color = "#1f2933"
+    ) +
+    facet_wrap(~Metrica, ncol = 2) +
+    scale_x_continuous(
+        limits = c(-5.8, 6.8),
+        breaks = c(-4, -2, 0, 2, 4, 6),
+        labels = function(x) ifelse(x == 0, "0", sprintf("%+.0f", x))
+    ) +
+    scale_fill_manual(
+        values = c(
+            "Reduz volatilidade" = "#308155",
+            "Neutro (~0 p.p.)" = "#7f8c8d",
+            "Aumenta volatilidade" = "#9e1b32"
+        )
+    ) +
+    labs(
+        title = "Ao sair do BL Puro para o ALM: o que muda no extrato vs. na vida real",
+        subtitle = "Esquerda: extrato parece mais volátil em 4 de 5 perfis  |  Direita: risco real cai nos maduros e não muda nos jovens",
+        x = "Variação na volatilidade anualizada (p.p., ALM - BL Puro)",
+        y = NULL,
+        fill = NULL
+    ) +
+    theme_minimal(base_size = 11) +
+    theme(
+        plot.title.position = "plot",
+        legend.position = "bottom",
+        strip.text = element_text(face = "bold", size = 10.5),
+        plot.margin = margin(t = 10, r = 16, b = 10, l = 10),
+        panel.grid.minor = element_blank()
+    )
+```
 
 ```{r tbl-metricas-alm}
-tbl_m_alm <- resultados_alm$metricas_alm_df |>
+tbl_m_alm <- risco_cmp |>
     transmute(
-        Regime,
-        Estratégia         = Estrategia,
-        `Ret. Fin. (CPI+)` = percent(Ret_Real_Fin, 0.01),
-        `Asset Vol`        = percent(Asset_Vol_aa, 0.01),
-        `Sharpe Fin.`      = sprintf("%.2f", Sharpe_Fin),
-        `Net Vol / W_fin`  = percent(Net_Vol_sobre_W, 0.01),
-        `Net Vol / S_0`    = percent(Net_Vol_sobre_S, 0.01),
-        `TE vs. Hedge`     = percent(TE_vs_Hedge, 0.01)
+        Perfil = as.character(Regime),
+        `Risco Aparente — Extrato (BL → ALM)` = paste0(
+            fmt_pct(Asset_BL, 0.1), " → ", fmt_pct(Asset_ALM, 0.1)
+        ),
+        `Δ Extrato` = fmt_pp(Delta_Asset_pp),
+        `Risco Real — Superávit (BL → ALM)` = paste0(
+            fmt_pct(Real_BL, 0.1), " → ", fmt_pct(Real_ALM, 0.1)
+        ),
+        `Δ Superávit` = fmt_pp(Delta_Real_pp)
     )
 
 knitr::kable(
     tbl_m_alm,
     row.names = FALSE,
-    align = c("l", "l", rep("r", 6)),
-    caption = "Risco financeiro isolado (Asset Vol) vs. risco real consolidado do balanço (Net Vol sobre W_fin e S_0)."
+    align = c("l", "r", "r", "r", "r"),
+    caption = "Risco aparente no extrato financeiro (Asset Vol) vs. risco real do superávit econômico (Net Vol / S_0): comparação direta BL Puro → ALM."
 )
 ```
 
-Olhe o **Aposentado** nesta tabela — este é o exemplo perfeito para encerrar a discussão sobre *Asset Vol* em aula:
+Os três efeitos principais ficam evidentes em uma única olhada:
 
-* Sob a ótica tradicional (`BL Puro` vs. `ALM`), a **`Asset Vol` em dólar sobe** de **`r fmt_pct(met_val("aposentado", "BL Puro", "Asset_Vol_aa"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.01)`** (e o `Sharpe Fin.` cai de **`r fmt_num(met_val("aposentado", "BL Puro", "Sharpe_Fin"), 2)`** para **`r fmt_num(met_val("aposentado", "ALM (E0 + W_inv)", "Sharpe_Fin"), 2)`**) porque comprar `NTNB` adiciona volatilidade cambial BRL/USD na conta americana.
-* Mas sob a ótica da vida real do aposentado, o **risco real do superávit (`Net Vol / S_0`) cai fortemente** — recuando de **`r fmt_pct(met_val("aposentado", "BL Puro", "Net_Vol_sobre_S"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.01)`**, enquanto o `TE vs. Hedge` cai de **`r fmt_pct(met_val("aposentado", "BL Puro", "TE_vs_Hedge"), 0.01)`** para **`r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "TE_vs_Hedge"), 0.01)`**.
+* **1. Aposentado e Sênior CLT — o paradoxo do extrato:** a volatilidade do extrato **sobe** (`r fmt_pct(met_val("aposentado", "BL Puro", "Asset_Vol_aa"), 0.1)` → `r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.1)` no Aposentado; `r fmt_pct(met_val("senior_clt", "BL Puro", "Asset_Vol_aa"), 0.1)` → `r fmt_pct(met_val("senior_clt", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.1)` no Sênior CLT), mas o risco real do superávit **cai** (`r fmt_pct(met_val("aposentado", "BL Puro", "Net_Vol_sobre_S"), 0.1)` → `r fmt_pct(met_val("aposentado", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.1)` no Aposentado, queda relativa de ~`r fmt_pct(1 - met_val("aposentado", "ALM (E0 + W_inv)", "Net_Vol_sobre_S") / met_val("aposentado", "BL Puro", "Net_Vol_sobre_S"), 1)`; e `r fmt_pct(met_val("senior_clt", "BL Puro", "Net_Vol_sobre_S"), 0.1)` → `r fmt_pct(met_val("senior_clt", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.1)` no Sênior CLT), porque `NTNB` e `CDI` protegem o consumo em IPCA.
+* **2. Jovens (`25a, R$ 50k`) — a ilusão de escala:** no Jovem CLT, o extrato fica **`r fmt_pp((met_val("jovem_clt", "ALM (E0 + W_inv)", "Asset_Vol_aa") - met_val("jovem_clt", "BL Puro", "Asset_Vol_aa")) * 100)`** mais volátil (`r fmt_pct(met_val("jovem_clt", "BL Puro", "Asset_Vol_aa"), 0.1)` → `r fmt_pct(met_val("jovem_clt", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.1)`), mas o risco real da vida praticamente **não se move** (`r fmt_pct(met_val("jovem_clt", "BL Puro", "Net_Vol_sobre_S"), 0.1)` → `r fmt_pct(met_val("jovem_clt", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.1)`), pois `R$ 50k` na corretora é minúsculo frente a `R$ `r fmt_num(bal_val("jovem_clt", "H0_BRL_Mi"), 2)`M` de capital humano.
+* **3. Empresário Maduro — ganho duplo:** ao zerar ativos domésticos já concentrados na própria empresa e reforçar dólar, cai tanto o risco do extrato (`r fmt_pct(met_val("empresario_maduro", "BL Puro", "Asset_Vol_aa"), 0.1)` → `r fmt_pct(met_val("empresario_maduro", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.1)`, **`r fmt_pp((met_val("empresario_maduro", "ALM (E0 + W_inv)", "Asset_Vol_aa") - met_val("empresario_maduro", "BL Puro", "Asset_Vol_aa")) * 100)`**) quanto o risco real do superávit (`r fmt_pct(met_val("empresario_maduro", "BL Puro", "Net_Vol_sobre_S"), 0.1)` → `r fmt_pct(met_val("empresario_maduro", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.1)`, **`r fmt_pp((met_val("empresario_maduro", "ALM (E0 + W_inv)", "Net_Vol_sobre_S") - met_val("empresario_maduro", "BL Puro", "Net_Vol_sobre_S")) * 100)`**).
 
-Já no **Empresário Maduro**, ocorre o duplo ganho: blindar a carteira em dólar reduz tanto a `Asset Vol` (**`r fmt_pct(met_val("empresario_maduro", "BL Puro", "Asset_Vol_aa"), 0.01)` → `r fmt_pct(met_val("empresario_maduro", "ALM (E0 + W_inv)", "Asset_Vol_aa"), 0.01)`**) quanto o risco real do superávit (**`r fmt_pct(met_val("empresario_maduro", "BL Puro", "Net_Vol_sobre_S"), 0.01)` → `r fmt_pct(met_val("empresario_maduro", "ALM (E0 + W_inv)", "Net_Vol_sobre_S"), 0.01)`**).
+::: {.callout-tip}
+## Regra prática para o comitê
+
+`Asset Vol` só mede o risco verdadeiro para quem não tem emprego nem contas a pagar. Para pessoas reais, um ativo que oscila no extrato em dólar (como a `NTNB`) pode ser exatamente o seguro que estabiliza o padrão de vida.
+:::
 
 ---
 
