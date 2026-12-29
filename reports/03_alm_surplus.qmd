@@ -521,7 +521,7 @@ Na **Etapa 3 (ALM)**, mudamos **apenas o objeto da utilidade**: em vez de maximi
 
 $$S_1 = \underbrace{E_0(1 + R_{\text{CDI}}) + W_{\text{inv}}(1 + R_{\text{inv}})}_{W_{\text{fin}}(1 + R_p)} + H_0(1 + R_H) - L_0(1 + R_L)$$
 
-onde $R_{\text{CDI}}$, $R_{\text{inv}}$ e $R_p$ são, respectivamente, os retornos em USD Real da reserva de liquidez, da carteira investível e da carteira financeira total. Quando resolvemos a condição de primeira ordem dessa maximização (sujeito a $\mathbf{1}^\top w_{\text{inv}} = 1$, ainda sem restrição *long-only*), surge um dos resultados mais bonitos de finanças quantitativas — a **decomposição exata em 4 vetores** sobre o patrimônio investível $W_{\text{inv}}$ (com $\delta_{\text{ef}} = \delta \cdot W_{\text{inv}} / S_0$):
+onde $R_{\text{CDI}}$, $R_{\text{inv}}$ e $R_p$ são, respectivamente, os retornos em USD Real da reserva de liquidez, da carteira investível e da carteira financeira total. Quando resolvemos a condição de primeira ordem dessa maximização (sujeito a $\mathbf{1}^\top w_{\text{inv}} = 1$, ainda sem restrição *long-only*), surge um dos resultados mais interessantes de finanças quantitativas, a **decomposição exata em 4 vetores** sobre o patrimônio investível $W_{\text{inv}}$ (com $\delta_{\text{ef}} = \delta \cdot W_{\text{inv}} / S_0$):
 
 $$w_{\text{inv}}^* = \underbrace{\frac{S_0}{W_{\text{inv}}} w_{\text{tan}}^{\text{BL}}}_{\text{1. Superávit BL}} \;+\; \underbrace{\frac{L_0}{W_{\text{inv}}} \beta_L}_{\text{2. Hedge Consumo (+)}} \;-\; \underbrace{\frac{H_0}{W_{\text{inv}}} \beta_H}_{\text{3. Hedge Renda (-)}} \;-\; \underbrace{\frac{E_0}{W_{\text{inv}}} e_{\text{CDI}}}_{\text{4. Abate Reserva CDI (-)}}$$
 
@@ -581,7 +581,7 @@ ggplot(dec_plot, aes(x = Ativo, y = Peso, fill = Componente)) +
     theme(legend.position = "top", axis.text.x = element_text(angle = 18, hjust = 1))
 ```
 
-**Como ler este gráfico em aula:**
+**Como ler este gráfico:**
 
 * **Sênior CLT (topo):** repare no *quase-cancelamento* entre a barra verde (`+Hedge L_0`, consumo em BRL) e a barra vermelha (`-Hedge H_0`, salário em BRL) em `CDI` e `NTNB`. Como ele ganha e gasta em reais, o salário já funciona como *hedge* natural parcial das contas — liberando espaço para diversificação global na barra azul (`Superávit BL`).
 * **Empresário Maduro (centro):** a barra vermelha (`-Hedge H_0`) domina fortemente `Bolsa_BR` — sinal claro de que ele já carrega risco cíclico brasileiro demais no próprio CNPJ. Já `US_Bonds` recebe reforço líquido positivo para amortecer a volatilidade do balanço em dólar.
@@ -597,7 +597,7 @@ $$\max_{w_{\text{inv}}} \ \mu_{\text{BL}}^\top w_{\text{inv}} - \frac{\delta}{2\
 
 onde $s_{\text{inv}} = S_0 / W_{\text{inv}}$ mede a alavancagem natural do superávit e $w_{\text{hedge,inv}} = \frac{L_0}{W_{\text{inv}}}\beta_L - \frac{H_0}{W_{\text{inv}}}\beta_H - \frac{E_0}{W_{\text{inv}}} e_{\text{CDI}}$ é o portfólio-alvo que imuniza passivo, carreira e reserva. Ou seja: o otimizador busca o equilíbrio ótimo entre **perseguir os retornos $\mu_{\text{BL}}$ da Etapa 2** e **não se afastar demais do *hedge* pessoal $w_{\text{hedge,inv}}$**.
 
-```{r fig-pesos-alm, fig.height=4.8, fig.width=9.8}
+```{r fig-pesos-alm, fig.height=5.2, fig.width=9.8}
 pesos_plot <- resultados_alm$pesos_alm_df |>
     mutate(
         Label = recode(
@@ -616,14 +616,31 @@ pesos_plot <- resultados_alm$pesos_alm_df |>
     ) |>
     select(-c(Carteira, Regime)) |>
     pivot_longer(-Label, names_to = "Ativo", values_to = "Peso") |>
-    mutate(Ativo = factor(Ativo, levels = ativos))
+    mutate(
+        Ativo = factor(Ativo, levels = ativos),
+        Lbl_Pct = ifelse(
+            Peso >= 0.045,
+            paste0(formatC(Peso * 100, format = "f", digits = 1, decimal.mark = ","), "%"),
+            ""
+        ),
+        Txt_Col = ifelse(Ativo %in% c("SP500_ex_Mag7", "Bitcoin"), "#0f172a", "#ffffff")
+    )
 
-ggplot(pesos_plot, aes(x = Label, y = Peso, fill = Ativo)) +
-    geom_col(position = position_dodge(width = 0.82), width = 0.75) +
-    scale_y_continuous(labels = percent_format(accuracy = 1)) +
+ggplot(pesos_plot, aes(x = Label, y = Peso, fill = Ativo, group = Ativo)) +
+    geom_col(position = position_stack(reverse = TRUE), width = 0.62, color = "white", linewidth = 0.35) +
+    geom_text(
+        aes(label = Lbl_Pct, color = Txt_Col, group = Ativo),
+        position = position_stack(vjust = 0.5, reverse = TRUE),
+        size = 3.1, fontface = "bold", show.legend = FALSE
+    ) +
+    geom_vline(xintercept = 1.5, linetype = "dashed", color = "#94a3b8", linewidth = 0.6) +
+    scale_y_continuous(labels = percent_format(accuracy = 1), expand = expansion(mult = c(0, 0.03))) +
     scale_fill_manual(values = BBM_PALETTE) +
+    scale_color_identity() +
+    guides(fill = guide_legend(nrow = 1)) +
     labs(
         title = bquote("Carteira Consolidada (" * E[0] ~ "em CDI +" ~ W[inv] ~ "Livre): BL Puro vs. 5 Perfis de Ciclo de Vida"),
+        subtitle = "Cada barra soma 100% do patrimônio total; linha tracejada separa o BL Puro dos perfis ALM (rótulos para fatias >= 4,5%)",
         x = NULL, y = bquote("Peso no Patrimônio Total" ~ W[fin] ~ "(%)"), fill = NULL
     ) +
     theme_minimal(base_size = 11) +
