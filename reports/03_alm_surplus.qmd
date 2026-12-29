@@ -679,7 +679,9 @@ ggplot(delta_plot, aes(x = Ativo, y = Delta_Peso, fill = Direcao)) +
     theme(legend.position = "top", axis.text.x = element_text(angle = 30, hjust = 1))
 ```
 
-```{r tbl-pesos-alm}
+**Carteira Total Consolidada ($w_{\text{total}}$, sobre todo o patrimônio financeiro $W_{\text{fin}} = E_0 + W_{\text{inv}}$):** inclui a reserva de emergência em `CDI` ($E_0$) somada à parcela investível ($W_{\text{inv}}$) — exatamente a alocação exibida no extrato total e na Figura 3.
+
+```{r tbl-pesos-total}
 tbl_p_tot <- resultados_alm$pesos_alm_df |>
     select(-Carteira) |>
     mutate(across(-Regime, ~ percent(.x, accuracy = 0.1)))
@@ -688,9 +690,13 @@ knitr::kable(
     tbl_p_tot,
     row.names = FALSE,
     align = c("l", rep("r", length(ativos))),
-    caption = "Carteira TOTAL consolidada (%) — Reserva E_0 em CDI somada ao patrimônio investível W_inv."
+    caption = "Carteira Total Consolidada (w_total, % de W_fin = E_0 + W_inv) — inclui a reserva E_0 em CDI."
 )
+```
 
+**Apenas Patrimônio Investível ($w_{\text{inv}}$, sobre o saldo livre $W_{\text{inv}} = W_{\text{fin}} - E_0$):** mostra exclusivamente o resultado livre do otimizador (*long-only*, sem piso artificial em `CDI` e sem tetos) *depois* de separar o *Cash Bucket* — por isso a coluna `CDI` fica zerada.
+
+```{r tbl-pesos-inv}
 tbl_p_inv <- resultados_alm$pesos_inv_df |>
     select(-Carteira) |>
     mutate(across(-Regime, ~ percent(.x, accuracy = 0.1)))
@@ -699,7 +705,7 @@ knitr::kable(
     tbl_p_inv,
     row.names = FALSE,
     align = c("l", rep("r", length(ativos))),
-    caption = "Apenas patrimônio investível W_inv (%) — otimização livre (long-only, sem piso em CDI e sem tetos)."
+    caption = "Apenas Patrimônio Investível (w_inv, % de W_inv = W_fin - E_0) — saída pura do otimizador sem a reserva E_0."
 )
 ```
 

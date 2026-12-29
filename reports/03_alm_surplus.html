@@ -2985,13 +2985,14 @@ Figura 4
 </div>
 </div>
 </div>
+<p><strong>Carteira Total Consolidada (<span class="math inline">\(w_{\text{total}}\)</span>, sobre todo o patrimônio financeiro <span class="math inline">\(W_{\text{fin}} = E_0 + W_{\text{inv}}\)</span>):</strong> inclui a reserva de emergência em <code>CDI</code> (<span class="math inline">\(E_0\)</span>) somada à parcela investível (<span class="math inline">\(W_{\text{inv}}\)</span>) — exatamente a alocação exibida no extrato total e na Figura 3.</p>
 <div class="cell">
-<div id="tbl-pesos-alm" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<div id="tbl-pesos-total" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
-<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pesos-alm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 3: Apenas patrimônio investível W_inv (%) — otimização livre (long-only, sem piso em CDI e sem tetos).
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pesos-total-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 3: Carteira Total Consolidada (w_total, % de W_fin = E_0 + W_inv) — inclui a reserva E_0 em CDI.
 </figcaption>
-<div aria-describedby="tbl-pesos-alm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div aria-describedby="tbl-pesos-total-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="cell caption-top table table-sm table-striped small">
 <colgroup>
@@ -3080,6 +3081,18 @@ Tabela 3: Apenas patrimônio investível W_inv (%) — otimização livre (long
 </tbody>
 </table>
 </div>
+</div>
+</figure>
+</div>
+</div>
+<p><strong>Apenas Patrimônio Investível (<span class="math inline">\(w_{\text{inv}}\)</span>, sobre o saldo livre <span class="math inline">\(W_{\text{inv}} = W_{\text{fin}} - E_0\)</span>):</strong> mostra exclusivamente o resultado livre do otimizador (<em>long-only</em>, sem piso artificial em <code>CDI</code> e sem tetos) <em>depois</em> de separar o <em>Cash Bucket</em> — por isso a coluna <code>CDI</code> fica zerada.</p>
+<div class="cell">
+<div id="tbl-pesos-inv" class="cell quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-pesos-inv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Tabela 4: Apenas Patrimônio Investível (w_inv, % de W_inv = W_fin - E_0) — saída pura do otimizador sem a reserva E_0.
+</figcaption>
+<div aria-describedby="tbl-pesos-inv-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
 <table class="cell caption-top table table-sm table-striped small">
 <colgroup>
@@ -3185,7 +3198,7 @@ Tabela 3: Apenas patrimônio investível W_inv (%) — otimização livre (long
 <div id="tbl-metricas-alm" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-metricas-alm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 4: Risco financeiro isolado (Asset Vol) vs. risco real consolidado do balanço (Net Vol sobre W_fin e S_0).
+Tabela 5: Risco financeiro isolado (Asset Vol) vs. risco real consolidado do balanço (Net Vol sobre W_fin e S_0).
 </figcaption>
 <div aria-describedby="tbl-metricas-alm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -3405,7 +3418,7 @@ Figura 7
 <div id="tbl-glossario-alm" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-glossario-alm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 5: Glossário de consulta rápida dos símbolos usados neste relatório.
+Tabela 6: Glossário de consulta rápida dos símbolos usados neste relatório.
 </figcaption>
 <div aria-describedby="tbl-glossario-alm-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
